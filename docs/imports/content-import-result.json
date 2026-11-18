@@ -1,0 +1,25 @@
+{
+  "imported_at": "2026-11-16T17:06:08.543184+00:00",
+  "backup": "backend/.backups/before-content-import-20261117-010607.sql",
+  "created": {
+    "subjects": 8,
+    "stages": 439,
+    "questions": 106,
+    "courses": 437,
+    "course_subject_links": 18
+  },
+  "summary": {
+    "planned_subject_names": 8,
+    "questions": 106,
+    "courses": 437,
+    "skipped": 9,
+    "deferred": 15
+  },
+  "sources_sha256": {
+    "文档数据/B站-课程数据文件.xlsx": "5405ca44bb3226792041acaefb95a469bff2b02faf43ddb00310bf4fe269a4ec",
+    "文档数据/题库管理-测试数据(多选).xlsx": "8b5841d99bdd82ab136513bc84c039ecda03b48ae022463a729b144827ce37a6",
+    "文档数据/题库管理-测试数据(简答).xlsx": "27b0d5e4ccd3738081a49f7de43e574c69b2d2251f9d16cb40af996bbc1d8c6f",
+    "文档数据/AI应用与智能体开发-面试题.xlsx": "87dad042c17b49701d00b3721ee12eced4170e050fa8ca40ff7bf3f142737c8b",
+    "文档数据/题库管理-测试数据(单选).xlsx": "d1dd0a33f689c7bcdaa6055cfeae7124d681f4e565dbb0b02882e3f88980b4af"
+  }
+}

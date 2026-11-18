@@ -15,6 +15,7 @@ from app.entry.config import Settings
 from app.infrastructure.connections import Connections
 from app.modules.admin_auth.router import router as admin_auth_router
 from app.modules.admin_auth.service import AdminAuthService
+from app.modules.subjects.router import router as subjects_router
 from app.modules.system.router import public_router
 from app.modules.system.router import router as system_router
 
@@ -163,6 +164,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             message="服务已就绪" if available else "部分基础服务暂不可用",
         )
 
+    app.include_router(subjects_router)
     app.include_router(admin_auth_router)
     app.include_router(system_router)
     app.include_router(public_router)

@@ -4,6 +4,7 @@ import AdminLayout from './layouts/AdminLayout.vue'
 import ModuleView from './ModuleView.vue'
 import LoginView from './views/LoginView.vue'
 import SystemView from './views/SystemView.vue'
+import SubjectsView from './views/SubjectsView.vue'
 import PasswordView from './views/PasswordView.vue'
 import { useAdminAuth } from './stores/auth'
 import { adminPinia } from './stores'
@@ -17,7 +18,7 @@ export const router = createRouter({
       path: '/', component: AdminLayout,
       children: [
         ...navigationGroups.flatMap(group => group.items.map(item => ({
-          path: item.path.slice(1), component: ['/users','/roles','/logs','/settings'].includes(item.path)?SystemView:ModuleView, meta: { title: item.title },
+          path: item.path.slice(1), component: item.path === '/subjects' ? SubjectsView : ['/users','/roles','/logs','/settings'].includes(item.path)?SystemView:ModuleView, meta: { title: item.title },
         }))),
         { path: ':pathMatch(.*)*', component: ModuleView, meta: { title: '页面不存在', notFound: true } },
       ],

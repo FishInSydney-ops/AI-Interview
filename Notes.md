@@ -6,9 +6,14 @@
 cd "/Users/frozenfiah/Desktop/ACER/Agent_Learning/ClaudeCode 2026-10-28/云枢智学"
 
 | 终端 | 启动命令 | 启动后访问 |
-| 终端 1：学员端 | `make portal` | http://127.0.0.1:5173/
-| 终端 2：管理端 | `make admin` | http://127.0.0.1:5174/admin/
-| 终端 3：后端 | `make api` | http://127.0.0.1:8000/api/docs
+| 终端 1：学员端 | `make portal` | 
+http://127.0.0.1:5173/
+
+| 终端 2：管理端 | `make admin` | 
+http://127.0.0.1:5174/admin/
+
+| 终端 3：后端 | `make api` | 
+http://127.0.0.1:8000/api/docs
 
 成功启动：
 Local: http://127.0.0.1:5174/admin/
@@ -19,3 +24,14 @@ Local: http://127.0.0.1:5174/admin/
 
 临时密码：显示1次，24h有效期；
 
+# 1. 查看修改了哪些文件
+git status
+
+# 2. 暂存需要提交的修改
+git add .
+
+# 3. 提交到本地，并说明本次改动
+git commit -m "本次修改说明"
+
+# 4. 推送到 GitHub
+git push

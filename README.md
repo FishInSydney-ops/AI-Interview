@@ -67,3 +67,7 @@ make check
 管理端写请求必须携带允许的 Origin 与 `X-Requested-With: XMLHttpRequest`，前端请求封装自动设置。仅允许本机 5174 管理端和 8000 文档来源，无通配 CORS；本机代理保留 Origin，`make api` 禁止信任转发 IP 头。后台登录按后端看到的来源 IP 在固定 UTC 5 分钟窗口最多放行 10 次，MySQL 原子累计，超限返回 429 和 Retry-After。HTTP 本机方案不适用于公网；部署 HTTPS 时设置 `ADMIN_COOKIE_SECURE=true` 并调整明确的来源清单。详见 [认证实现记录](docs/development/管理端认证与页面优化.md)。
 
 系统管理模块已接入真实数据库，新增迁移0002；已有管理员保留原账号密码。详见 [系统管理模块](docs/development/系统管理模块.md)。数据库迁移前备份存于 `backend/.backups/`，不纳入版本管理。
+
+学科与阶段管理已实现，入口 `/admin/subjects`，需应用迁移0003（本机已完成备份和迁移）。支持主题色、阶段图标、排序、启停、删除预览及回收站恢复。详见 [学科与阶段管理](docs/development/学科与阶段管理.md)。
+
+课程及客观题资料已于2026-11-17导入，全部课程未上架、题目为草稿；原始资料和延期项未修改，见 [资料导入记录](docs/development/资料导入记录.md)。请勿为刷新页面重复导入。
