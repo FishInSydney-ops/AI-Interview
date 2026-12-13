@@ -44,7 +44,17 @@ GROUPS = [
         "学习路线",
         [("view", "查看"), ("create", "新增"), ("edit", "编辑"), ("delete", "删除")],
     ),
-    ("student", "学员管理", [("view", "查看"), ("edit", "编辑"), ("delete", "删除")]),
+    (
+        "student",
+        "学员管理",
+        [
+            ("view", "查看"),
+            ("edit", "启用/禁用"),
+            ("delete", "删除"),
+            ("export", "导出学员"),
+            ("reset", "生成临时密码"),
+        ],
+    ),
     (
         "user",
         "用户管理",
@@ -72,7 +82,9 @@ ALL_PERMISSIONS = {f"{key}:{action}" for key, _, items in GROUPS for action, _ i
 REVIEWER = {p for p in ALL_PERMISSIONS if p.endswith(":view")} - {"user:view"}
 REVIEWER.add("question:review")
 OPERATOR = {p for p in ALL_PERMISSIONS if not p.startswith(("user:", "system:"))} - {
-    "question:review"
+    "question:review",
+    "student:reset",
+    "student:export",
 }
 DEFAULT_ROLES = [
     ("super_admin", "超级管理员", "内置唯一超级管理员", ALL_PERMISSIONS),

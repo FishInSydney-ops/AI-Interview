@@ -432,11 +432,16 @@ CREATE TABLE student (
 	created_at DATETIME(6) NOT NULL, 
 	updated_at DATETIME(6) NOT NULL, 
 	deleted_at DATETIME(6), 
+	phone VARCHAR(32),
+	email VARCHAR(254),
+	enabled INTEGER NOT NULL DEFAULT 1,
 	PRIMARY KEY (id), 
+	CONSTRAINT ck_student_enabled CHECK (enabled IN (0,1)),
 	CHECK (length(trim(username)) > 0), 
 	UNIQUE (username)
 )ENGINE=InnoDB CHARSET=utf8mb4 COLLATE utf8mb4_0900_bin;
 
+CREATE INDEX ix_student_listing ON student (deleted_at, enabled, id);
 
 CREATE TABLE student_episode_completion (
 	id BIGINT NOT NULL AUTO_INCREMENT, 

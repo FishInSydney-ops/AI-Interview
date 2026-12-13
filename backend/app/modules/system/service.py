@@ -153,7 +153,16 @@ class SystemService:
             by_role = {}
             for role_id, permission in all_grants:
                 by_role.setdefault(role_id, []).append(permission)
-            return [{**r, "permissions": by_role.get(r["id"], [])} for r in rows]
+            # The super administrator always uses the current catalogue, even on older installs.
+            return [
+                {
+                    **r,
+                    "permissions": sorted(ALL_PERMISSIONS)
+                    if r["code"] == "super_admin"
+                    else by_role.get(r["id"], []),
+                }
+                for r in rows
+            ]
 
     def save_role(self, actor, context, data, role_id=None):
         with self.writing(actor, "system:roles") as db:

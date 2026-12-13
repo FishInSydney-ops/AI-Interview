@@ -19,6 +19,7 @@ from app.modules.courses.router import router as courses_router
 from app.modules.interviews.router import router as interviews_router
 from app.modules.questions.router import router as questions_router
 from app.modules.routes.router import router as routes_router
+from app.modules.students.router import router as students_router
 from app.modules.subjects.router import router as subjects_router
 from app.modules.system.router import public_router
 from app.modules.system.router import router as system_router
@@ -172,6 +173,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(interviews_router)
     app.include_router(questions_router)
     app.include_router(routes_router)
+    app.include_router(students_router)
     app.include_router(subjects_router)
     app.include_router(admin_auth_router)
     app.include_router(system_router)

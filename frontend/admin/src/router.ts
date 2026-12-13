@@ -4,6 +4,7 @@ import { navigationGroups } from './navigation'
 import AdminLayout from './layouts/AdminLayout.vue'
 import ModuleView from './ModuleView.vue'
 import LoginView from './views/LoginView.vue'
+import StudentsView from './views/StudentsView.vue'
 import SystemView from './views/SystemView.vue'
 import SubjectsView from './views/SubjectsView.vue'
 import CoursesView from './views/CoursesView.vue'
@@ -20,6 +21,7 @@ const contentViews: Record<string, Component> = {
   '/routes': RoutesView,
   '/questions': QuestionsView,
   '/question-bank': InterviewsView,
+  '/students': StudentsView,
   '/users': SystemView,
   '/roles': SystemView,
   '/logs': SystemView,

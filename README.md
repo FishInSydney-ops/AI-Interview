@@ -1,6 +1,6 @@
 # 云枢智学
 
-Python + FastAPI 单体后端，Vue 3 + TypeScript 学员端和管理端，MySQL 8.4 + SQLAlchemy，Redis 可选缓存，MinIO 对象存储。已实现基础工程、学员首页与登录页样式，以及管理端登录、系统管理、学科阶段、B 站课程库、学习路线、题库管理和面试题库管理；学员注册登录、学员端路线及练习判分仍待开发。
+Python + FastAPI 单体后端，Vue 3 + TypeScript 学员端和管理端，MySQL 8.4 + SQLAlchemy，Redis 可选缓存，MinIO 对象存储。已实现基础工程、学员首页与登录页样式，以及管理端登录、系统管理、学科阶段、B 站课程库、学习路线、题库管理、面试题库管理和学员管理。学员注册登录、学员端路线及练习判分仍待开发。
 
 ## 本机启动
 
@@ -79,3 +79,5 @@ B站课程库已接入真实数据，入口 `/admin/courses`。支持增改、�
 题库管理入口为 `/admin/questions`，支持单选、多选和简答题的 Excel 预览与去重导入。简答仅在管理端维护，不对学员上架；需应用迁移 `0005`，详见 [题库管理](docs/development/题库管理.md)。
 
 面试题库入口为 `/admin/question-bank`。支持按学科录入、PDF 预览校正与分批导入、主题和难度维护、上下架与关键词检索。升级前备份数据库，执行 `uv sync --project backend --locked` 并迁移至 `0006`，详见 [面试题库管理](docs/development/面试题库管理.md)。
+
+[学员管理](docs/development/学员管理.md)入口为 `/admin/students`，提供账号查询、学习统计、单个及批量启禁用和逻辑删除、按筛选条件导出 CSV、生成临时密码。需要迁移 `0007`。旧库缺少字段时页面会提示升级，系统不会自动修改数据库。
