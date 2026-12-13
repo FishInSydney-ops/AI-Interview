@@ -1,6 +1,6 @@
 # 云枢智学
 
-Python + FastAPI 单体后端，Vue 3 + TypeScript 学员端和管理端，MySQL 8.4 + SQLAlchemy，Redis 可选缓存，MinIO 对象存储。当前已实现基础工程、学员首页与登录页样式、管理端基本布局、真实登录/退出及系统管理四模块；学员注册登录、内容 CRUD、练习判分等业务仍待开发。
+Python + FastAPI 单体后端，Vue 3 + TypeScript 学员端和管理端，MySQL 8.4 + SQLAlchemy，Redis 可选缓存，MinIO 对象存储。已实现基础工程、学员首页与登录页样式，以及管理端登录、系统管理、学科阶段、B 站课程库、学习路线、题库管理和面试题库管理；学员注册登录、学员端路线及练习判分仍待开发。
 
 ## 本机启动
 
@@ -41,7 +41,7 @@ make admin
 | 存活检查 | http://127.0.0.1:8000/api/v1/health |
 | 依赖就绪检查 | http://127.0.0.1:8000/api/v1/ready |
 
-两个前端独立运行，均将 `/api` 代理到本机 8000 端口。学员端首页已改为学习门户，新增 `/login` 登录页（当前仅界面，学员认证尚未开放）；管理端登录入口为 `/admin/login`，未登录访问业务页会跳转登录，登录后可访问侧栏、顶栏和11个空白业务页面。管理员下拉提供确认退出，退出会撤销 MySQL 会话。AI 面试入口显示即将上线。前后端服务在各自终端按 Ctrl+C 停止；Docker 服务使用 `docker compose` 管理。
+两个前端独立运行，均将 `/api` 代理到本机 8000 端口。学员端首页已改为学习门户，新增 `/login` 登录页（当前仅界面，学员认证尚未开放）；管理端登录入口为 `/admin/login`，未登录访问业务页会跳转登录，登录后可访问侧栏、顶栏及已实现的管理模块，其他入口保留待开发页面。管理员下拉提供确认退出，退出会撤销 MySQL 会话。AI 面试入口显示即将上线。前后端服务在各自终端按 Ctrl+C 停止；Docker 服务使用 `docker compose` 管理。
 
 ## 验证与数据库
 
@@ -53,7 +53,7 @@ make check
 
 - 初始迁移：`backend/migrations/versions/0001_initial.py` 及冻结的 SQL 快照。
 - 当前结构导出：`scripts/sql/schema.sql`；历史 SQLite 草案：`scripts/sql/schema.sqlite.sql`。
-- SQLAlchemy metadata：`backend/app/infrastructure/models.py`，30 张业务表，禁止物理外键。
+- SQLAlchemy metadata：`backend/app/infrastructure/models.py`，31 张业务表，禁止物理外键。
 - 以 Alembic 版本管理结构，服务启动不会自动建表。初始迁移不自动删除业务表；后续变更须新增迁移并制定回滚计划。
 - `backend/.venv/bin/python scripts/export_schema.py` 仅导出当前 metadata，不连接数据库、不改写历史迁移。
 - 会话、锁定、频控仍由 MySQL 持久保存；Redis 用于可丢失的缓存。当前只连接三项服务并检查桶是否存在，未开放上传。
@@ -71,3 +71,11 @@ make check
 学科与阶段管理已实现，入口 `/admin/subjects`，需应用迁移0003（本机已完成备份和迁移）。支持主题色、阶段图标、排序、启停、删除预览及回收站恢复。详见 [学科与阶段管理](docs/development/学科与阶段管理.md)。
 
 课程及客观题资料已于2026-11-17导入，全部课程未上架、题目为草稿；原始资料和延期项未修改，见 [资料导入记录](docs/development/资料导入记录.md)。请勿为刷新页面重复导入。
+
+B站课程库已接入真实数据，入口 `/admin/courses`。支持增改、上下架、删除恢复及 Excel 预览确认导入；导入文件名为 `B站-课程数据文件.xlsx`，所属学科按完整名称匹配。具体列名、权限与限制见 [B站课程库管理](docs/development/B站课程库管理.md)。本轮无需新增数据库迁移。
+
+学习路线入口为管理端「内容管理 → 学习路线」（`/admin/routes`）。「预览」显示路线资料、已编排课程及总时长；「学员预览」只显示已上架且可用的课程。适用人群与学历要求需应用迁移 `0004`，详见 [学习路线管理](docs/development/学习路线管理.md)。
+
+题库管理入口为 `/admin/questions`，支持单选、多选和简答题的 Excel 预览与去重导入。简答仅在管理端维护，不对学员上架；需应用迁移 `0005`，详见 [题库管理](docs/development/题库管理.md)。
+
+面试题库入口为 `/admin/question-bank`。支持按学科录入、PDF 预览校正与分批导入、主题和难度维护、上下架与关键词检索。升级前备份数据库，执行 `uv sync --project backend --locked` 并迁移至 `0006`，详见 [面试题库管理](docs/development/面试题库管理.md)。

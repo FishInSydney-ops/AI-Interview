@@ -11,6 +11,7 @@ http://127.0.0.1:5173/
 
 | 终端 2：管理端 | `make admin` | 
 http://127.0.0.1:5174/admin/
+[应用学习路线的迁移 'make migrate']
 
 | 终端 3：后端 | `make api` | 
 http://127.0.0.1:8000/api/docs
@@ -35,3 +36,8 @@ git commit -m "本次修改说明"
 
 # 4. 推送到 GitHub
 git push
+
+# 5.提交到Github
+command + shift + p
+<Developer: Reload Window>
+

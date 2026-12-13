@@ -152,11 +152,42 @@ CREATE TABLE course_subject_link (
 CREATE INDEX ix_course_subject_subject ON course_subject_link (subject_id, course_id);
 CREATE UNIQUE INDEX uq_course_subject_active ON course_subject_link (course_id, subject_id, active_guard);
 
+CREATE TABLE interview_question (
+	id BIGINT NOT NULL AUTO_INCREMENT,
+	subject_id BIGINT NOT NULL,
+	prompt TEXT NOT NULL,
+	reference_answer TEXT,
+	topic VARCHAR(128),
+	difficulty VARCHAR(16) NOT NULL,
+	tags JSON,
+	status VARCHAR(16) NOT NULL,
+	source_file VARCHAR(255),
+	source_page INTEGER,
+	source_seq INTEGER,
+	source_hash VARCHAR(64),
+	content_hash VARCHAR(64) NOT NULL,
+	created_at DATETIME(6) NOT NULL,
+	updated_at DATETIME(6) NOT NULL,
+	deleted_at DATETIME(6),
+	active_guard INTEGER GENERATED ALWAYS AS (CASE WHEN deleted_at IS NULL THEN 1 ELSE NULL END) STORED,
+	PRIMARY KEY (id),
+	CHECK (length(trim(prompt)) > 0),
+	CHECK (difficulty IN ('easy', 'medium', 'hard')),
+	CHECK (status IN ('draft', 'published', 'unpublished')),
+	CHECK ((source_file IS NULL AND source_page IS NULL AND source_seq IS NULL AND source_hash IS NULL) OR (source_file IS NOT NULL AND source_hash IS NOT NULL AND source_page IS NOT NULL AND source_page > 0 AND source_seq IS NOT NULL AND source_seq > 0))
+)ENGINE=InnoDB CHARSET=utf8mb4 COLLATE utf8mb4_0900_bin;
+
+CREATE INDEX ix_interview_filter ON interview_question (subject_id, deleted_at, status, topic);
+CREATE UNIQUE INDEX uq_interview_content ON interview_question (subject_id, content_hash, active_guard);
+CREATE UNIQUE INDEX uq_interview_source ON interview_question (subject_id, source_hash, source_seq, active_guard);
+
 CREATE TABLE learning_route (
 	id BIGINT NOT NULL AUTO_INCREMENT, 
 	subject_id BIGINT NOT NULL, 
 	name VARCHAR(128) NOT NULL, 
 	description TEXT, 
+	target_audience VARCHAR(255),
+	education_requirement VARCHAR(255),
 	is_enabled INTEGER NOT NULL DEFAULT 1, 
 	created_at DATETIME(6) NOT NULL, 
 	updated_at DATETIME(6) NOT NULL, 
@@ -293,6 +324,8 @@ CREATE TABLE question (
 	prompt TEXT NOT NULL, 
 	explanation TEXT, 
 	reference_source VARCHAR(2048), 
+	reference_answer TEXT,
+	tags JSON,
 	status VARCHAR(32) NOT NULL, 
 	answer_revision INTEGER NOT NULL DEFAULT 1, 
 	last_published_fingerprint VARCHAR(128), 
@@ -300,7 +333,8 @@ CREATE TABLE question (
 	updated_at DATETIME(6) NOT NULL, 
 	deleted_at DATETIME(6), 
 	PRIMARY KEY (id), 
-	CHECK (question_type IN ('single', 'multiple', 'judgment')), 
+	CONSTRAINT ck_question_type CHECK (question_type IN ('single', 'multiple', 'judgment', 'short_answer')),
+	CONSTRAINT ck_question_short_answer_admin CHECK (question_type <> 'short_answer' OR (status <> 'published' AND reference_answer IS NOT NULL AND length(trim(reference_answer)) > 0)),
 	CHECK (difficulty IN ('easy', 'medium', 'hard')), 
 	CHECK (length(trim(prompt)) > 0), 
 	CHECK (status IN ('draft', 'published', 'unpublished')), 

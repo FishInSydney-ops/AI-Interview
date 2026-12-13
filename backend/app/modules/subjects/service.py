@@ -260,9 +260,19 @@ class SubjectService(SystemService):
             "learning_route": own_routes,
             "course_subject_link": links,
         }
+        interview_count = 0
         if kind == "subject":
             entities["stage"] = stage_ids
+            interview_count = db.scalar(
+                select(func.count())
+                .select_from(m.interview_question)
+                .where(
+                    m.interview_question.c.subject_id == entity_id,
+                    m.interview_question.c.deleted_at.is_(None),
+                )
+            )
         return entities, dict(
+            interview_question_count=interview_count,
             stage_count=len(stage_ids),
             course_count=len(course_ids),
             question_count=len(question_ids),
@@ -299,6 +309,10 @@ class SubjectService(SystemService):
     @staticmethod
     def remove_pending(db, stage_ids):
         questions = select(m.question.c.id).where(m.question.c.stage_id.in_(stage_ids))
+        SubjectService.remove_pending_questions(db, questions)
+
+    @staticmethod
+    def remove_pending_questions(db, questions):
         sessions = list(
             db.execute(
                 select(m.practice_session_item.c.session_id)

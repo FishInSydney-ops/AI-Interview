@@ -31,3 +31,14 @@ class Settings(BaseSettings):
         "http://127.0.0.1:8000",
         "http://localhost:8000",
     ]
+    interview_topics: list[str] = [
+        "大模型基础",
+        "Prompt工程",
+        "RAG检索增强",
+        "向量数据库",
+        "LangChain与Agent",
+        "模型微调",
+        "多模态",
+        "模型评估",
+        "AIGC工程化",
+    ]

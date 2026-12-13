@@ -1,0 +1,12 @@
+.bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+button, input, select, textarea { font: inherit; padding: 8px 11px; border: 1px solid #dfe3ec; border-radius: 7px; background: white; color: #263348; min-width: 0; box-sizing: border-box; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: #7461c3; }
+:disabled { opacity: .55; cursor: default; }
+input[type="checkbox"] { accent-color: #7461c3; margin: 0; }
+.primary { background: #7461c3; color: white; border-color: #7461c3; }
+.error { color: #a72540; background: #fff0f2; padding: 10px; border-radius: 7px; }
+label { display: grid; gap: 6px; min-width: 0; }
+.filters label { display: flex; align-items: center; }
+textarea { resize: vertical; line-height: 1.6; }
+footer { justify-content: flex-end; }

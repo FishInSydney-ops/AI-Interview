@@ -1,13 +1,30 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import type { Component } from 'vue'
 import { navigationGroups } from './navigation'
 import AdminLayout from './layouts/AdminLayout.vue'
 import ModuleView from './ModuleView.vue'
 import LoginView from './views/LoginView.vue'
 import SystemView from './views/SystemView.vue'
 import SubjectsView from './views/SubjectsView.vue'
+import CoursesView from './views/CoursesView.vue'
+import RoutesView from './views/RoutesView.vue'
+import InterviewsView from './views/InterviewsView.vue'
+import QuestionsView from './views/QuestionsView.vue'
 import PasswordView from './views/PasswordView.vue'
 import { useAdminAuth } from './stores/auth'
 import { adminPinia } from './stores'
+
+const contentViews: Record<string, Component> = {
+  '/subjects': SubjectsView,
+  '/courses': CoursesView,
+  '/routes': RoutesView,
+  '/questions': QuestionsView,
+  '/question-bank': InterviewsView,
+  '/users': SystemView,
+  '/roles': SystemView,
+  '/logs': SystemView,
+  '/settings': SystemView,
+}
 
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -18,7 +35,9 @@ export const router = createRouter({
       path: '/', component: AdminLayout,
       children: [
         ...navigationGroups.flatMap(group => group.items.map(item => ({
-          path: item.path.slice(1), component: item.path === '/subjects' ? SubjectsView : ['/users','/roles','/logs','/settings'].includes(item.path)?SystemView:ModuleView, meta: { title: item.title },
+          path: item.path.slice(1),
+          component: contentViews[item.path] ?? ModuleView,
+          meta: { title: item.title },
         }))),
         { path: ':pathMatch(.*)*', component: ModuleView, meta: { title: '页面不存在', notFound: true } },
       ],

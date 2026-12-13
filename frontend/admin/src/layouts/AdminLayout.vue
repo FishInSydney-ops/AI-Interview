@@ -11,7 +11,7 @@ import { navigationGroups } from '../navigation'
 
 const route = useRoute()
 const visibleGroups = computed(() => navigationGroups.map(group => ({...group, items: group.items.filter(item => {
- const permission:Record<string,string>={'/subjects':'subject:view','/users':'user:view','/roles':'system:roles','/logs':'system:logs','/settings':'system:settings'}
+ const permission:Record<string,string>={'/question-bank':'kb:view','/courses':'course:view','/subjects':'subject:view','/users':'user:view','/roles':'system:roles','/logs':'system:logs','/settings':'system:settings'}
  return !permission[item.path] || auth.session?.is_super || auth.session?.permissions.includes(permission[item.path])
 })})).filter(group=>group.items.length))
 const router = useRouter()

@@ -1,6 +1,7 @@
 """MySQL 8.4 metadata. Logical references only; no physical foreign keys."""
 
 from sqlalchemy import (
+    JSON,
     BigInteger,
     CheckConstraint,
     Column,
@@ -381,6 +382,8 @@ learning_route = Table(
     Column("subject_id", BigInteger, nullable=False),
     Column("name", String(128), nullable=False),
     Column("description", Text, nullable=True),
+    Column("target_audience", String(255), nullable=True),
+    Column("education_requirement", String(255), nullable=True),
     Column("is_enabled", Integer, nullable=False, server_default=text("1")),
     Column("created_at", DATETIME(fsp=6), nullable=False),
     Column("updated_at", DATETIME(fsp=6), nullable=False),
@@ -440,13 +443,24 @@ question = Table(
     Column("prompt", Text, nullable=False),
     Column("explanation", Text, nullable=True),
     Column("reference_source", String(2048), nullable=True),
+    Column("reference_answer", Text, nullable=True),
+    Column("tags", JSON(none_as_null=True), nullable=True),
     Column("status", String(32), nullable=False),
     Column("answer_revision", Integer, nullable=False, server_default=text("1")),
     Column("last_published_fingerprint", String(128), nullable=True),
     Column("created_at", DATETIME(fsp=6), nullable=False),
     Column("updated_at", DATETIME(fsp=6), nullable=False),
     Column("deleted_at", DATETIME(fsp=6), nullable=True),
-    CheckConstraint("question_type IN ('single', 'multiple', 'judgment')"),
+    CheckConstraint(
+        "question_type IN ('single', 'multiple', 'judgment', 'short_answer')",
+        name="ck_question_type",
+    ),
+    CheckConstraint(
+        "question_type <> 'short_answer' OR "
+        "(status <> 'published' AND reference_answer IS NOT NULL "
+        "AND length(trim(reference_answer)) > 0)",
+        name="ck_question_short_answer_admin",
+    ),
     CheckConstraint("difficulty IN ('easy', 'medium', 'hard')"),
     CheckConstraint("length(trim(prompt)) > 0"),
     CheckConstraint("status IN ('draft', 'published', 'unpublished')"),
@@ -640,4 +654,51 @@ Index(
     mistake_record.c.removed_at,
     mistake_record.c.consecutive_correct,
     mistake_record.c.last_wrong_at,
+)
+
+
+interview_question = Table(
+    "interview_question",
+    Base.metadata,
+    Column("id", BigInteger, primary_key=True, autoincrement=True),
+    Column("subject_id", BigInteger, nullable=False),
+    Column("prompt", Text, nullable=False),
+    Column("reference_answer", Text),
+    Column("topic", String(128)),
+    Column("difficulty", String(16), nullable=False),
+    Column("tags", JSON(none_as_null=True)),
+    Column("status", String(16), nullable=False),
+    Column("source_file", String(255)),
+    Column("source_page", Integer),
+    Column("source_seq", Integer),
+    Column("source_hash", String(64)),
+    Column("content_hash", String(64), nullable=False),
+    Column("created_at", DATETIME(fsp=6), nullable=False),
+    Column("updated_at", DATETIME(fsp=6), nullable=False),
+    Column("deleted_at", DATETIME(fsp=6)),
+    Column(
+        "active_guard",
+        Integer,
+        Computed("CASE WHEN deleted_at IS NULL THEN 1 ELSE NULL END", persisted=True),
+    ),
+    CheckConstraint("length(trim(prompt)) > 0"),
+    CheckConstraint("difficulty IN ('easy', 'medium', 'hard')"),
+    CheckConstraint("status IN ('draft', 'published', 'unpublished')"),
+    CheckConstraint(
+        "(source_file IS NULL AND source_page IS NULL AND source_seq IS NULL "
+        "AND source_hash IS NULL) OR (source_file IS NOT NULL AND source_hash IS NOT NULL "
+        "AND source_page IS NOT NULL AND source_page > 0 "
+        "AND source_seq IS NOT NULL AND source_seq > 0)"
+    ),
+    Index("uq_interview_content", "subject_id", "content_hash", "active_guard", unique=True),
+    Index(
+        "uq_interview_source",
+        "subject_id",
+        "source_hash",
+        "source_seq",
+        "active_guard",
+        unique=True,
+    ),
+    Index("ix_interview_filter", "subject_id", "deleted_at", "status", "topic"),
+    **ADMIN_OPTIONS,
 )
