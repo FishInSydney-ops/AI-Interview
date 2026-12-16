@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./default-logo.png": "./src/assets/default-logo.png",
+    "./platform": "./src/platform.ts",
     "./api": "./src/api.ts",
     "./ServiceStatus.vue": "./src/ServiceStatus.vue",
     "./style.css": "./src/style.css",

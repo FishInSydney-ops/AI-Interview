@@ -1,16 +1,124 @@
 <script setup lang="ts">
-import BrandMark from '@yunshu/shared/BrandMark.vue'
-const subjects = [
-  { symbol: 'Py', name: 'Python 基础', text: '从语法到核心数据结构，构建扎实的编程基础。', color: 'blue', tag: '编程入门' },
-  { symbol: '✦', name: 'VibeCoding 基础', text: '探索 AI 辅助开发，建立清晰的协作与实践思路。', color: 'purple', tag: 'AI 协作' },
-  { symbol: 'DB', name: '数据库基础', text: '理解数据组织与查询，让每一次存取有据可循。', color: 'teal', tag: '数据思维' },
-]
+import { onMounted, onUnmounted, ref } from 'vue'
+import { getHome, type HomeData } from './api'
+import HomeStats from './components/HomeStats.vue'
+import StudyOverview from './components/StudyOverview.vue'
+import PortalIcon from './components/PortalIcon.vue'
+import interviewer from './assets/interviewer.svg'
+import './styles/home.css'
+
+const shortcuts = [
+  { icon: 'dice', title: '随机练习 10 题', text: '快速检验知识掌握度', to: '/practice?mode=random' },
+  { icon: 'chat', title: '开始 AI 面试', text: '模拟真实面试场景', to: '/interview/config' },
+  { icon: 'play', title: '继续上次学习', text: '从上次中断处继续', to: '/practice?continue=true' },
+  { icon: 'map', title: '规划学习路线', text: '找到适合你的方向', to: '/routes' },
+] as const
+
+const features = [
+  { icon: 'book', title: '题库中心', text: '按学科和阶段浏览题目，回顾解题思路与知识要点。', to: '/questions' },
+  { icon: 'chat', title: 'AI 模拟面试', text: '从项目经历说起，在一问一答中练习技术表达。', to: '/interview' },
+  { icon: 'pen', title: '刷题练习', text: '用短练习检查理解，回到错题本巩固薄弱知识。', to: '/practice' },
+  { icon: 'map', title: '学习路线', text: '按阶段梳理学习顺序，从基础课程逐步走向项目实战。', to: '/routes' },
+] as const
+
+const home = ref<HomeData>()
+const status = ref<'loading' | 'ready' | 'failed'>('loading')
+const controller = new AbortController()
+async function loadHome() {
+  status.value = 'loading'
+  try {
+    home.value = await getHome(AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]))
+    status.value = 'ready'
+  } catch {
+    if (!controller.signal.aborted) status.value = 'failed'
+  }
+}
+onMounted(loadHome)
+onUnmounted(() => controller.abort())
 </script>
+
 <template>
-  <section class="portal-hero">
-    <div class="portal-hero-copy"><span class="portal-kicker"><span></span>为每一个认真学习的你</span><h1>把知识学扎实，<br>让成长<span>看得见。</span></h1><p>循序渐进的学习路线，随学随练的知识巩固。<br>从一个知识点开始，积累解决问题的能力。</p><div class="portal-hero-actions"><RouterLink class="portal-primary" to="/routes">开始学习 <span>→</span></RouterLink><RouterLink class="portal-secondary" to="/questions">浏览题库 <span>↗</span></RouterLink></div><div class="portal-hero-notes"><span>✓ 体系化学习</span><span>✓ 练习与巩固</span><span>✓ 自主掌握节奏</span></div></div>
-    <div class="portal-hero-visual" aria-hidden="true"><div class="portal-visual-circle"></div><div class="portal-path-card"><div class="portal-card-eyebrow"><BrandMark /><span>你的学习，从这里出发</span></div><strong>积累每一小步</strong><div class="portal-path-step"><i>01</i><div><b>选择学习方向</b><span>找到适合自己的起点</span></div></div><div class="portal-path-step"><i>02</i><div><b>沿着路线学习</b><span>把零散知识串成体系</span></div></div><div class="portal-path-step"><i>03</i><div><b>用练习巩固所学</b><span>把理解转化为自己的能力</span></div></div></div><span class="portal-float-label"><span>✧</span> 保持好奇，持续进步</span></div>
-  </section>
-  <section class="portal-directions"><div class="portal-section-title"><div><span class="portal-eyebrow">FIND YOUR PATH</span><h2>找到你的学习方向</h2></div><RouterLink to="/routes">查看学习路线 <span>→</span></RouterLink></div><div class="portal-subject-grid"><RouterLink v-for="subject in subjects" :key="subject.name" to="/routes" class="portal-subject-card"><div class="portal-subject-top"><span class="portal-subject-symbol" :class="subject.color">{{ subject.symbol }}</span><span class="portal-subject-tag">{{ subject.tag }}</span></div><h3>{{ subject.name }}</h3><p>{{ subject.text }}</p><span class="portal-subject-link">了解学习方向 <span>→</span></span></RouterLink></div></section>
-  <section class="portal-bottom-banner"><div><span class="portal-eyebrow">STEP BY STEP</span><h2>不必一次学会所有，先迈出下一步。</h2><p>一段课程，一次练习，都是向前的积累。</p></div><RouterLink to="/questions">去题库看看 →</RouterLink></section>
+  <div class="home">
+    <section class="hero">
+      <div class="wrap hero-inner">
+        <div class="hero-text">
+          <h1>AI 智能面试训练平台</h1>
+          <p>从系统学习、刷题巩固到模拟面试，练好每一次回答。</p>
+          <div class="hero-actions">
+            <RouterLink to="/questions" class="button"><PortalIcon name="book" />浏览题库</RouterLink>
+            <RouterLink to="/interview" class="button"><PortalIcon name="chat" />开始 AI 面试</RouterLink>
+          </div>
+          <HomeStats :data="home" />
+          <div v-if="status === 'failed'" class="stats-error" role="alert">
+            公开数据暂时无法加载 <button @click="loadHome">重新加载</button>
+          </div>
+        </div>
+        <img class="interviewer" :src="interviewer" width="560" height="410" alt="">
+      </div>
+    </section>
+
+    <nav class="wrap shortcuts" aria-label="快速开始">
+      <RouterLink v-for="item in shortcuts" :key="item.to" :to="item.to">
+        <span class="quick-icon"><PortalIcon :name="item.icon" /></span>
+        <span><strong>{{ item.title }}</strong><small>{{ item.text }}</small></span>
+        <PortalIcon name="next" />
+      </RouterLink>
+    </nav>
+
+    <section class="wrap home-section" aria-labelledby="features-title">
+      <h2 class="section-title" id="features-title">核心功能</h2>
+      <div class="features">
+        <RouterLink v-for="item in features" :key="item.to" :to="item.to">
+          <div class="feature-art"><PortalIcon :name="item.icon" /></div>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.text }}</p>
+          <PortalIcon name="arrow" />
+        </RouterLink>
+      </div>
+    </section>
+
+    <div class="study-bg"><StudyOverview /></div>
+
+    <section class="wrap home-section" aria-labelledby="stages-title" :aria-busy="status === 'loading'">
+      <h2 class="section-title" id="stages-title">{{ home?.question_count ? '热门阶段' : '学习阶段' }}</h2>
+      <div v-if="status === 'loading'" class="stage-notice" role="status">正在加载学习阶段…</div>
+      <div v-else-if="status === 'failed'" class="stage-notice">
+        学习阶段暂时无法加载 <button @click="loadHome">重试</button>
+      </div>
+      <div v-else-if="!home?.stages.length" class="stage-notice">暂无开放的学习阶段</div>
+      <template v-else>
+        <p class="section-caption">{{ home.question_count ? '按已上架练习题数量排序' : '按学科浏览，练习题上架后可按阶段选题' }}</p>
+        <div class="stages">
+          <RouterLink v-for="stage in home.stages" :key="stage.id"
+            :to="{ path: '/questions', query: { subject_id: stage.subject_id, stage_id: stage.id } }">
+            <span><PortalIcon name="layers" />{{ stage.subject_name }}</span>
+            <h3>{{ stage.name }}</h3>
+            <small>{{ stage.question_count ? stage.question_count + ' 道练习题' : '暂无上架练习题' }}<PortalIcon name="arrow" /></small>
+          </RouterLink>
+        </div>
+      </template>
+    </section>
+
+    <section class="ai-intro">
+      <div class="wrap">
+        <div class="ai-copy">
+          <span>即将上线</span>
+          <h2>AI 模拟面试官</h2>
+          <p>从一个技术问题开始，练习如何解释思路、举例说明，再面对面试官的追问。</p>
+          <ul>
+            <li v-for="text in ['智能出题', '实时评分', '面试报告', '知识点回顾']" :key="text">
+              <PortalIcon name="check" />{{ text }}
+            </li>
+          </ul>
+          <RouterLink class="button primary" to="/interview">了解 AI 面试 <PortalIcon name="arrow" /></RouterLink>
+        </div>
+        <div class="conversation">
+          <h3><PortalIcon name="chat" />AI 面试官 <small>对话示例</small></h3>
+          <p>Python 中，列表和元组有什么区别？</p>
+          <p>列表可以增删元素，元组创建后不能替换其中的元素。</p>
+          <p>如果元组里放了一个列表，能修改这个列表的内容吗？</p>
+        </div>
+      </div>
+    </section>
+  </div>
 </template>

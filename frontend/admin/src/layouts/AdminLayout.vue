@@ -6,7 +6,8 @@ import 'element-plus/es/components/message/style/css'
 import 'element-plus/es/components/message-box/style/css'
 import { useAdminAuth } from '../stores/auth'
 import AdminIcon from '../components/AdminIcon.vue'
-import { platform, loadPlatform } from '../platform'
+import { platform } from '@yunshu/shared/platform'
+import BrandMark from '@yunshu/shared/BrandMark.vue'
 import { navigationGroups } from '../navigation'
 
 const route = useRoute()
@@ -92,12 +93,7 @@ watch(drawerOpen, async (open) => {
 watch(() => route.path, () => {
   if (drawerOpen.value) closeDrawer()
 })
-watch(pageTitle, (title) => {
-  document.title = `${title} - ${platform.name}后台`
-}, { immediate: true })
-
 onMounted(() => {
-  void loadPlatform()
   media = window.matchMedia('(max-width: 768px)')
   syncViewport()
   media.addEventListener('change', syncViewport)
@@ -119,11 +115,8 @@ onBeforeUnmount(() => {
       :role="mobile && drawerOpen ? 'dialog' : undefined"
       :aria-modal="mobile && drawerOpen ? true : undefined" aria-label="后台导航">
       <div class="admin-sidebar-header">
-        <RouterLink class="admin-brand" to="/" :title="showCompact ? '云枢智学后台' : undefined" aria-label="云枢智学后台首页">
-          <img v-if="platform.logo_file_id" :src="'/api/v1/platform/files/'+platform.logo_file_id" class="admin-brand-mark" alt=""><svg v-else class="admin-brand-mark" viewBox="0 0 24 24" aria-hidden="true">
-            <defs><linearGradient id="admin-brand-gradient" x2="1" y2="1"><stop stop-color="#8ea2ff"/><stop offset="1" stop-color="#c9a6ff"/></linearGradient></defs>
-            <g fill="url(#admin-brand-gradient)"><path d="M13.05 3.55C14.79 11.21 14.79 11.21 22.45 12.95C14.79 14.69 14.79 14.69 13.05 22.35C11.31 14.69 11.31 14.69 3.65 12.95C11.31 11.21 11.31 11.21 13.05 3.55Z"/><path opacity=".72" d="M5.65 1.65C6.41 4.99 6.41 4.99 9.75 5.75C6.41 6.51 6.41 6.51 5.65 9.85C4.89 6.51 4.89 6.51 1.55 5.75C4.89 4.99 4.89 4.99 5.65 1.65Z"/></g>
-          </svg>
+        <RouterLink class="admin-brand" to="/" :title="platform.name + '后台'" :aria-label="platform.name + '后台首页'">
+          <BrandMark class="admin-brand-mark" />
           <span class="admin-brand-text">{{ platform.name }}后台</span>
         </RouterLink>
         <button v-if="mobile" class="admin-icon-button admin-drawer-close" aria-label="关闭导航" @click="closeDrawer()"><AdminIcon name="close" /></button>

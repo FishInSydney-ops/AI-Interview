@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@yunshu/shared/api'
 import AuthLayout from '@yunshu/shared/AuthLayout.vue'
@@ -38,7 +38,6 @@ async function submit() {
     pending.value = false
   }
 }
-onMounted(() => { document.title = '管理员登录 - 云枢智学' })
 </script>
 
 <template>
