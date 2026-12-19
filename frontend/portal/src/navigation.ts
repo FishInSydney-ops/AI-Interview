@@ -5,7 +5,7 @@ export const productLinks = [
   { to: '/interview', label: 'AI 面试' },
 ]
 
-export const primaryLinks = [{ to: '/', label: '首页' }, ...productLinks]
+export const primaryLinks = [{ to: '/home', label: '首页' }, ...productLinks]
 
 export const accountLinks = [
   { to: '/profile', label: '个人中心' },

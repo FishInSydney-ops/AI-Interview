@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
+import { useAccount } from './account'
+import AccountMenu from './components/AccountMenu.vue'
 import BrandMark from '@yunshu/shared/BrandMark.vue'
 import PortalIcon from './components/PortalIcon.vue'
 import StudentGuide from './components/StudentGuide.vue'
@@ -8,6 +10,7 @@ import { platform, usePlatformBranding } from '@yunshu/shared/platform'
 import { footerGroups, primaryLinks } from './navigation'
 
 const route = useRoute()
+const account = useAccount()
 usePlatformBranding()
 const guide = ref<InstanceType<typeof StudentGuide>>()
 const adminUrl = import.meta.env.VITE_ADMIN_URL || 'http://127.0.0.1:5174/admin/login'
@@ -15,15 +18,23 @@ const adminUrl = import.meta.env.VITE_ADMIN_URL || 'http://127.0.0.1:5174/admin/
 watchEffect(() => {
   document.title = [route.meta.title, platform.name].filter(Boolean).join(' - ')
 })
+
+// 仅在主动登录后的首次首页渲染打开，刷新恢复的会话不会触发。
+watchEffect(() => {
+  if (!account.guidePending || !account.student || !guide.value || !platform.name) return
+  if (route.path !== '/' && route.path !== '/home') return
+  account.guidePending = false
+  guide.value.open()
+}, { flush: 'post' })
 </script>
 
 <template>
-  <RouterView v-if="route.meta.standalone" />
-  <div v-else class="portal-shell">
+  <RouterView v-if="route.meta.standalone" :key="route.path" />
+  <div v-else-if="route.matched.length" class="portal-shell">
     <a class="skip" href="#content">跳到主要内容</a>
     <header class="site-header">
       <div class="wrap header-inner">
-        <RouterLink class="brand" to="/" :title="platform.name">
+        <RouterLink class="brand" to="/home" :title="platform.name">
           <BrandMark />
           <span>{{ platform.name }}</span>
         </RouterLink>
@@ -37,7 +48,7 @@ watchEffect(() => {
           <button type="button" class="guide-link" @click="guide?.open()">
             <PortalIcon name="compass" />新手引导
           </button>
-          <RouterLink to="/login" class="button primary"><PortalIcon name="user" />登录</RouterLink>
+          <AccountMenu />
         </div>
       </div>
     </header>
@@ -46,7 +57,7 @@ watchEffect(() => {
       <div class="wrap">
         <div class="footer-grid">
           <div>
-            <RouterLink class="brand" to="/" :title="platform.name">
+            <RouterLink class="brand" to="/home" :title="platform.name">
               <BrandMark /><span>{{ platform.name }}</span>
             </RouterLink>
             <p v-if="platform.description">{{ platform.description }}</p>

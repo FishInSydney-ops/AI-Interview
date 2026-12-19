@@ -37,7 +37,7 @@ async function test() {
       await response
     }
 
-    await page.goto(portal)
+    await page.goto(portal + '/home')
     await check(data.name, 101, '首页')
     await page.locator('.guide-link').click()
     data = { ...data, name: '测试平台乙', logo_file_id: 102 }
@@ -56,7 +56,7 @@ async function test() {
     data = { ...data, name: '很长的测试名称'.repeat(8), logo_file_id: null }
     await refresh()
     await check(data.name, null, '学员登录')
-    await page.goto(portal)
+    await page.goto(portal + '/home')
     await check(data.name, null, '首页')
     data = { ...data, name: '图片不可用', logo_file_id: 404 }
     await refresh()

@@ -1,20 +1,94 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import AuthLayout from '@yunshu/shared/AuthLayout.vue'
 import '@yunshu/shared/auth-form.css'
-const visible = ref(false)
-const notice = ref('')
-function submit() { notice.value = '学员账号登录暂未开放，您可以先返回首页浏览学习内容。' }
+import PasswordField from '../components/PasswordField.vue'
+import { message, useAccount } from '../account'
+import { login, register } from '../api'
+import { selectionId } from '../learning'
+
+const props = defineProps<{ registering?: boolean }>()
+const account = useAccount()
+const router = useRouter()
+const route = useRoute()
+const redirect = route.query.redirect
+const selection = {
+  subject_id: selectionId(route.query.subject_id),
+  route_id: selectionId(route.query.route_id),
+}
+const destination = redirect === '/routes' ? { path: '/routes', query: selection }
+  : redirect === '/profile' ? '/profile' : '/'
+const query = redirect === '/routes' ? { redirect, ...selection }
+  : redirect === '/profile' ? { redirect } : {}
+const username = ref(account.registeredName)
+const password = ref('')
+const confirmation = ref('')
+const busy = ref(false)
+const error = ref('')
+const notice = ref(account.registeredName ? '注册成功，请输入密码登录。' : '')
+account.registeredName = ''
+
+async function submit() {
+  if (busy.value) return
+  notice.value = ''
+  const name = username.value.trim()
+  if (!name) return error.value = '请输入用户名。'
+  if (props.registering) {
+    if (!/^[A-Za-z0-9_\u4e00-\u9fff-]{1,64}$/.test(name)) return error.value = '用户名仅支持中文、字母、数字、下划线和短横线。'
+    if (Array.from(password.value).length < 8 || !password.value.trim()) return error.value = '请设置 8–128 位密码，不能全为空格。'
+    if (password.value !== confirmation.value) return error.value = '两次输入的密码不一致。'
+  }
+  busy.value = true
+  error.value = ''
+  try {
+    if (props.registering) {
+      const result = await register(name, password.value)
+      account.registeredName = result.username
+      await router.replace({ path: '/login', query })
+    } else {
+      const session = await login(name, password.value)
+      account.guidePending = session.purpose === 'normal'
+      account.notifySessionChange()
+      await router.replace(session.purpose === 'password_reset' ? '/reset-password' : destination)
+    }
+  } catch (cause) {
+    error.value = message(cause)
+  } finally {
+    busy.value = false
+  }
+}
 </script>
+
 <template>
-  <AuthLayout audience="学员端" title="欢迎回来" description="登录你的账户，继续自己的学习旅程。" back-href="/">
+  <AuthLayout :class="{ registration: registering }" audience="学员端" :title="registering ? '学员注册' : '欢迎回来'" back-href="/home"
+    :description="registering ? '用户名注册后不可修改，昵称可在个人中心修改。' : '登录你的账户，继续自己的学习旅程。'">
     <form class="ys-login-form" @submit.prevent="submit">
-      <p v-if="notice" class="ys-login-error ys-login-info" role="status">{{ notice }}</p>
-      <div class="ys-login-field"><label for="student-username">用户名</label><input id="student-username" class="ys-login-input" type="text" placeholder="请输入用户名" autocomplete="username" maxlength="64" required /></div>
-      <div class="ys-login-field"><label for="student-password">密码</label><div class="ys-input-wrap"><input id="student-password" class="ys-login-input" :type="visible ? 'text' : 'password'" placeholder="请输入密码" autocomplete="current-password" maxlength="128" required /><button class="ys-password-toggle" type="button" :aria-label="visible ? '隐藏密码' : '显示密码'" :aria-pressed="visible" @click="visible = !visible"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path v-if="visible" d="m3 3 18 18"/></svg></button></div></div>
-      <div class="ys-login-options"><span>用户名与密码登录</span><RouterLink class="ys-login-help" to="/forgot-password">忘记密码？</RouterLink></div>
-      <button class="ys-login-submit" type="submit">登 录</button>
+      <p v-if="error" class="ys-login-error" role="alert">{{ error }}</p>
+      <p v-else-if="notice" class="ys-login-error ys-login-info" role="status">{{ notice }}</p>
+      <div class="ys-login-field">
+        <label for="student-username">用户名</label>
+        <input id="student-username" v-model="username" class="ys-login-input" type="text" :disabled="busy"
+          :placeholder="registering ? '中文、字母、数字、下划线或短横线' : '请输入用户名'"
+          autocomplete="username" maxlength="64" required>
+      </div>
+      <PasswordField id="student-password" v-model="password" :current="!registering" :show-strength="registering" :disabled="busy"
+        :label="registering ? '设置密码' : '密码'" :placeholder="registering ? '请输入 8–128 位密码' : '请输入密码'" />
+      <PasswordField v-if="registering" id="confirm-password" v-model="confirmation" label="确认密码"
+        placeholder="请再次输入密码" :disabled="busy" />
+      <div v-if="!registering" class="ys-login-options">
+        <span>用户名与密码登录</span>
+        <button type="button" class="ys-login-help" @click="error = ''; notice = '请联系管理员获取一次性临时密码，登录后设置新密码。'">忘记密码？</button>
+      </div>
+      <button class="ys-login-submit" type="submit" :disabled="busy">{{ busy ? '提交中…' : registering ? '注册' : '登录' }}</button>
     </form>
-    <p class="ys-login-bottom">还没有账号？<RouterLink to="/register">学员注册</RouterLink><br><RouterLink to="/">先去看看学习内容 →</RouterLink></p>
+    <p class="ys-login-bottom">
+      <template v-if="registering">已有账号？<RouterLink :to="{ path: '/login', query }">立即登录</RouterLink></template>
+      <template v-else>还没有账号？<RouterLink :to="{ path: '/register', query }">学员注册</RouterLink><br><RouterLink to="/home">先去看看学习内容 →</RouterLink></template>
+    </p>
   </AuthLayout>
 </template>
+
+<style scoped>
+.registration :deep(.ys-auth-description) { color: #525d78; text-wrap: balance; }
+</style>

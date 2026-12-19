@@ -1,0 +1,238 @@
+{
+  "AI大模型开发": [
+    {
+      "name": "从机器学习到大模型微调",
+      "target_audience": "会用 Python 处理数据、想学习模型训练的学员",
+      "education_requirement": "不限",
+      "description": "先学习机器学习算法和神经网络，再进入自然语言处理。最后用微调项目练习如何让模型适应具体任务。",
+      "records": [
+        23,
+        22,
+        9,
+        2
+      ]
+    },
+    {
+      "name": "Python 与 RAG 智能体开发",
+      "target_audience": "有 Python 基础、想开发知识库问答应用的学员",
+      "education_requirement": "不限",
+      "description": "从 Python 进阶语法开始，用 LangChain 和 LangGraph 组织模型调用，再通过项目练习检索增强生成与智能体协作。",
+      "records": [
+        26,
+        10,
+        15
+      ]
+    }
+  ],
+  "AI嵌入式_机器人开发": [
+    {
+      "name": "从单片机入门到设备远程更新",
+      "target_audience": "准备从零学习嵌入式开发的学员",
+      "education_requirement": "不限",
+      "description": "从 C 语言和模拟电路开始，练习使用万用表、示波器和开发板。接着学习单片机与嵌入式操作系统，最后实践 OTA 远程更新。",
+      "records": [
+        60,
+        73,
+        44,
+        57,
+        42,
+        72,
+        7
+      ]
+    },
+    {
+      "name": "ROS 2 与机械臂实战",
+      "target_audience": "想动手搭建机器人系统的学员",
+      "education_requirement": "不限",
+      "description": "先了解机器人的软硬件组成，再学习 ROS 2。通过具身智能机器人项目熟悉各个模块，最后完成机械臂项目练习。",
+      "records": [
+        158,
+        13,
+        4,
+        14
+      ]
+    }
+  ],
+  "AI应用与智能体开发": [
+    {
+      "name": "用 Dify 和 Coze 搭建智能体",
+      "target_audience": "希望通过可视化工具搭建应用的初学者",
+      "education_requirement": "不限",
+      "description": "从 DeepSeek 的使用场景中选一个任务，先用 Dify 拆解工作流程，再用 Coze 搭建智能体，对比两种实现的效果。",
+      "records": [
+        39,
+        11,
+        17
+      ]
+    },
+    {
+      "name": "AI 辅助编程与项目部署",
+      "target_audience": "想用 AI 辅助开发并部署首个项目的学员",
+      "education_requirement": "不限",
+      "description": "先学习如何描述需求和检查生成的代码，再跟着 Claude Code 项目走一遍开发流程，最后使用 Cursor、Devbox 和 Sealos 练习部署。",
+      "records": [
+        5,
+        1,
+        40
+      ]
+    },
+    {
+      "name": "Java Web 与大模型应用开发",
+      "target_audience": "希望用 Java 开发 AI 应用的学员",
+      "education_requirement": "不限",
+      "description": "从 Java 语法和 Web 开发入手，用 Spring Boot 与 Vue 完成前后端练习，再分别用 Spring AI 和 LangChain4j 接入大模型。",
+      "records": [
+        28,
+        46,
+        63,
+        37,
+        32
+      ]
+    }
+  ],
+  "AI测试": [
+    {
+      "name": "软件测试入门与缺陷管理",
+      "target_audience": "准备学习功能测试的初学者",
+      "education_requirement": "不限",
+      "description": "了解软件测试流程，练习编写黑盒测试用例并用 JIRA 记录缺陷，最后在黑马头条项目中完成一轮测试。",
+      "records": [
+        12,
+        339,
+        323,
+        174
+      ]
+    },
+    {
+      "name": "接口自动化与智能体测试",
+      "target_audience": "有 Python 基础、想从手工测试转向自动化的学员",
+      "education_requirement": "不限",
+      "description": "从手工测试过渡到接口测试，用 Python 编写自动化用例并在头条项目中运行，再学习如何测试智能体。",
+      "records": [
+        35,
+        29,
+        328,
+        314,
+        6
+      ]
+    }
+  ],
+  "AI视觉设计": [
+    {
+      "name": "AI 图像生成与商业设计",
+      "target_audience": "想将图像生成工具用于设计的学员",
+      "education_requirement": "不限",
+      "description": "先用 Photoshop 和 Midjourney 练习商业设计，再用 Stable Diffusion 调整生成效果，最后学习多模态图像生成的开发方法。",
+      "records": [
+        58,
+        30,
+        20
+      ]
+    },
+    {
+      "name": "品牌图形与网站视觉设计",
+      "target_audience": "想制作品牌视觉作品的初学者",
+      "education_requirement": "不限",
+      "description": "从 Logo 和名片设计开始，练习图形与版式搭配。再学习 2.5D 图形制作，把品牌元素应用到企业网站设计中。",
+      "records": [
+        437,
+        218,
+        415,
+        216
+      ]
+    }
+  ],
+  "AI视频与短剧创作": [
+    {
+      "name": "短视频拍摄与剪映实战",
+      "target_audience": "想独立完成第一条探店视频的学员",
+      "education_requirement": "不限",
+      "description": "先从运营目标确定选题，练习拍摄并用剪映剪辑素材，最后跟随探店项目完成一条短视频。",
+      "records": [
+        145,
+        237,
+        206,
+        349
+      ]
+    },
+    {
+      "name": "影视剪辑与 AE 特效合成",
+      "target_audience": "想系统学习视频后期制作的学员",
+      "education_requirement": "不限",
+      "description": "先学习剪辑节奏和软件操作，用 Premiere 练习美食短片快剪，再从 After Effects 基础进入特效合成与影视制作进阶。",
+      "records": [
+        413,
+        304,
+        407,
+        348,
+        376
+      ]
+    }
+  ],
+  "AI运维": [
+    {
+      "name": "Linux 与容器化部署",
+      "target_audience": "希望将应用部署到云端的初学者",
+      "education_requirement": "不限",
+      "description": "先熟悉 Linux 云计算环境，再用 Docker 打包并部署项目，最后学习用 Kubernetes 管理容器。",
+      "records": [
+        31,
+        68,
+        178
+      ]
+    },
+    {
+      "name": "Linux 运维与电商系统架构",
+      "target_audience": "想练习服务器与数据库运维的学员",
+      "education_requirement": "不限",
+      "description": "学习 Linux 系统操作和 MySQL 数据库管理，结合日常运维场景练习排查问题，最后分析电商系统的架构设计。",
+      "records": [
+        89,
+        341,
+        396,
+        305
+      ]
+    }
+  ],
+  "其他学科（原前端-鸿蒙-安卓-大数据等）": [
+    {
+      "name": "Web 前端与 Vue 电商项目",
+      "target_audience": "想从网页制作入门前端开发的学员",
+      "education_requirement": "不限",
+      "description": "用 HTML 和 CSS 搭建页面，再用 JavaScript 与 AJAX 实现交互和数据请求。掌握 Vue 基础后，跟做小兔鲜电商项目。",
+      "records": [
+        82,
+        86,
+        78,
+        76,
+        79
+      ]
+    },
+    {
+      "name": "大数据处理与离线数仓",
+      "target_audience": "有 SQL 基础、准备学习数据工程的学员",
+      "education_requirement": "不限",
+      "description": "从大数据处理流程入手，依次学习 Hadoop、Hive 和 Spark，最后在离线数据仓库项目中串联存储、查询与计算。",
+      "records": [
+        84,
+        109,
+        128,
+        151,
+        187
+      ]
+    },
+    {
+      "name": "产品需求分析与原型设计",
+      "target_audience": "希望把产品想法转化为原型的初学者",
+      "education_requirement": "不限",
+      "description": "先了解产品经理的工作，再练习收集和管理需求，用 Axure 绘制原型，最后通过直播服务平台案例梳理产品方案。",
+      "records": [
+        156,
+        293,
+        286,
+        155,
+        166
+      ]
+    }
+  ]
+}

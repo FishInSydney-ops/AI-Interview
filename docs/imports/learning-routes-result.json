@@ -1,0 +1,40 @@
+{
+  "imported_at": "2026-12-19T12:08:06.954867+00:00",
+  "backup": "backend/.backups/before-learning-routes-import-20261219-230806.sql",
+  "result": {
+    "routes_created": 18,
+    "route_courses_created": 76,
+    "courses_published": 435,
+    "routes_skipped": 0,
+    "created_route_ids": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ]
+  },
+  "summary": {
+    "routes_to_create": 18,
+    "route_courses_to_create": 76,
+    "routes_skipped": 0,
+    "courses_to_publish": 435
+  },
+  "sources_sha256": {
+    "docs/imports/learning-routes.json": "b47c093891843812a4de23d5979d0e2fd017d2b824f379e634e6a1b2cdea9d04",
+    "文档数据/B站-课程数据文件.xlsx": "5405ca44bb3226792041acaefb95a469bff2b02faf43ddb00310bf4fe269a4ec"
+  }
+}

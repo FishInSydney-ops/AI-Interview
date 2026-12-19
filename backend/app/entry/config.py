@@ -23,6 +23,14 @@ class Settings(BaseSettings):
     minio_bucket: str = "yszx-files"
     minio_secure: bool = False
 
+    student_cookie_name: str = "yszx_student_session"
+    student_cookie_secure: bool = False
+    student_allowed_origins: list[str] = [
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+        "http://127.0.0.1:8000",
+        "http://localhost:8000",
+    ]
     admin_cookie_name: str = "yszx_admin_session"
     admin_cookie_secure: bool = False
     admin_allowed_origins: list[str] = [

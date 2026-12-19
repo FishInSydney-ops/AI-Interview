@@ -19,11 +19,11 @@ http://127.0.0.1:8000/api/docs
 成功启动：
 Local: http://127.0.0.1:5174/admin/
 
-创建管理员: make init-admin
+- 创建管理员: make init-admin
 
-管理员登陆：admin，12345678；
+- 管理员登陆：admin，12345678；
 
-临时密码：显示1次，24h有效期；
+- 临时密码：显示1次，24h有效期；
 
 # 1. 查看修改了哪些文件
 git status
@@ -35,9 +35,21 @@ git add .
 git commit -m "本次修改说明"
 
 # 4. 推送到 GitHub
-git push
+git push origin main
 
 # 5.提交到Github
 command + shift + p
 <Developer: Reload Window>
 
+# 代码保存
+- 暂存更改；
+- 填写提交信息；
+- [提交和推送]；
+
+# 学员管理
+开发数据库0006，新模块0007；
+数据库备份->项目目录：
+backend/.backups/before-student-0007-20261216-220553.sql
+
+# 学员登陆
+id: student password:12345678

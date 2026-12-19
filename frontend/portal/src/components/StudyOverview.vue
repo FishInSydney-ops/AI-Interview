@@ -7,7 +7,7 @@ import { accountLinks } from '../navigation'
   <section class="study wrap" aria-labelledby="study-title">
     <div class="study-intro">
       <h2 id="study-title">继续学习</h2>
-      <p>学员账号开放后，可在这里查看近 7 天的练习记录。</p>
+      <p>选择学习路线，按阶段安排下一步的学习内容。</p>
       <RouterLink to="/routes" class="button primary">浏览学习路线 <PortalIcon name="arrow" /></RouterLink>
     </div>
     <div class="study-detail">
@@ -17,7 +17,7 @@ import { accountLinks } from '../navigation'
       </div>
       <dl>
         <div v-for="label in ['连续学习天数', '正确率', '总练习数', '今日已刷']" :key="label">
-          <dt>{{ label }}</dt><dd aria-label="登录后查看">—</dd>
+          <dt>{{ label }}</dt><dd aria-label="统计暂未开放">—</dd>
         </div>
       </dl>
     </div>

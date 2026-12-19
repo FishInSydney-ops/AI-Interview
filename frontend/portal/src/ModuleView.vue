@@ -18,7 +18,7 @@ const title = computed(() => {
     <PortalIcon :name="route.meta.missing ? 'compass' : 'layers'" />
     <h1>{{ title }}</h1>
     <p>{{ route.meta.missing ? '请检查访问地址，或返回首页。' : '该功能即将开放，敬请期待。' }}</p>
-    <RouterLink class="button primary" to="/">返回首页 <PortalIcon name="arrow" /></RouterLink>
+    <RouterLink class="button primary" to="/home">返回首页 <PortalIcon name="arrow" /></RouterLink>
   </section>
 </template>
 
