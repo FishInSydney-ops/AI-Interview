@@ -196,7 +196,7 @@ onMounted(() => {
 <template>
   <section class="question-page">
     <header>
-      <div><h2>题库管理</h2><p>按学科和阶段维护题目。简答题仅供管理端使用。</p></div>
+      <div><h2>题库管理</h2><p>按学科和阶段维护题目，审核上架后供学员端题库与刷题使用。</p></div>
       <template v-if="can('view')">
         <button :disabled="loading || busy" @click="deleted = !deleted; load(1)">{{ deleted ? '返回题目列表' : '回收站' }}</button>
         <button v-if="!deleted && can('import')" @click="importOpen = true">导入 Excel</button>
@@ -239,12 +239,12 @@ onMounted(() => {
               <td>{{ row.subject_name }}<small>{{ row.stage_name }}</small></td>
               <td>{{ kinds[row.question_type] }}</td><td>{{ difficulties[row.difficulty] }}</td>
               <td><span class="badge" :class="{ published: row.status === 'published' && !deleted }">
-                {{ deleted ? '已删除' : row.question_type === 'short_answer' ? '仅后台' : statuses[row.status] }}
+                {{ deleted ? '已删除' : statuses[row.status] }}
               </span></td>
               <td><div class="actions">
                 <template v-if="!deleted">
                   <button v-if="can('edit')" :disabled="busy" @click="showEditor(row)">编辑</button>
-                  <button v-if="can('review') && row.question_type !== 'short_answer'" :disabled="busy"
+                  <button v-if="can('review')" :disabled="busy"
                     @click="change(row, row.status === 'published' ? 'unpublish' : 'publish')">{{ row.status === 'published' ? '下架' : '上架' }}</button>
                   <button v-if="can('delete')" :disabled="busy" @click="change(row, 'remove')">删除</button>
                 </template>
@@ -285,7 +285,7 @@ onMounted(() => {
         </div>
         <p v-if="!readOnly && form.status === 'published'">已上架题目的题干、选项和答案须下架后修改。</p>
         <label>题干<textarea v-model="form.prompt" required maxlength="15000" rows="4" :readonly="readOnly || form.status === 'published'"></textarea></label>
-        <label v-if="isShort">参考答案（仅后台）<textarea v-model="form.reference_answer" required maxlength="15000" rows="6" :readonly="readOnly"></textarea></label>
+        <label v-if="isShort">参考答案<textarea v-model="form.reference_answer" required maxlength="15000" rows="6" :readonly="readOnly || form.status === 'published'"></textarea></label>
         <fieldset v-else :disabled="readOnly || form.status === 'published'">
           <legend>选项与正确答案</legend>
           <div v-for="(option, index) in form.options" :key="option.option_order" class="choice">

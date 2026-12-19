@@ -20,6 +20,8 @@ from app.modules.interviews.router import router as interviews_router
 from app.modules.portal.auth import router as portal_auth_router
 from app.modules.portal.home import router as portal_home_router
 from app.modules.portal.learning import router as learning_router
+from app.modules.portal.llm import ShortAnswerGrader
+from app.modules.portal.practice import router as practice_router
 from app.modules.questions.router import router as questions_router
 from app.modules.routes.router import router as routes_router
 from app.modules.students.router import router as students_router
@@ -37,9 +39,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         app.state.settings = settings
         app.state.connections = Connections(settings)
+        app.state.short_answer_grader = ShortAnswerGrader.from_settings(settings)
         try:
             yield
         finally:
+            app.state.short_answer_grader.close()
             app.state.connections.close()
 
     app = FastAPI(
@@ -184,6 +188,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(portal_auth_router)
     app.include_router(portal_home_router)
     app.include_router(learning_router)
+    app.include_router(practice_router)
     return app
 
 

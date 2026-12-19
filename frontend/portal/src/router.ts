@@ -8,7 +8,7 @@ import ResetView from './views/ResetView.vue'
 import ModuleView from './ModuleView.vue'
 
 const placeholders = [
-  ...footerGroups.flatMap(group => group.links).filter(item => item.to !== '/routes'),
+  ...footerGroups.flatMap(group => group.links).filter(item => !['/routes', '/questions', '/practice'].includes(item.to)),
   ...accountLinks.filter(item => item.to !== '/profile'),
   { to: '/interview/config', label: '面试配置' },
   { to: '/interview/report', label: '面试报告' },
@@ -23,6 +23,8 @@ export const router = createRouter({
     { path: '/register', component: LoginView, props: { registering: true }, meta: { standalone: true, title: '学员注册' } },
     { path: '/reset-password', component: ResetView, meta: { standalone: true, title: '设置新密码' } },
     { path: '/routes', component: () => import('./views/LearningView.vue'), meta: { title: '学习路线' } },
+    { path: '/questions', component: () => import('./views/QuestionsView.vue'), meta: { title: '题库' } },
+    { path: '/practice', component: () => import('./views/PracticeView.vue'), meta: { title: '刷题练习' } },
     { path: '/profile', component: ProfileView, meta: { title: '个人中心' } },
     ...placeholders.map(({ to, label }) => ({
       path: to, component: ModuleView, meta: { title: label },

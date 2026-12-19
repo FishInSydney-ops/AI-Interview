@@ -329,15 +329,51 @@ class SubjectService(SystemService):
         )
         if not sessions:
             return
+        unique_sessions = list(dict.fromkeys(sessions))
+        now = utc_now()
         db.execute(
             update(m.practice_session_item)
             .where(
-                m.practice_session_item.c.session_id.in_(sessions),
+                m.practice_session_item.c.session_id.in_(unique_sessions),
                 m.practice_session_item.c.question_id.in_(questions),
                 m.practice_session_item.c.item_status == "pending",
             )
-            .values(item_status="removed", updated_at=utc_now())
+            .values(item_status="removed", updated_at=now)
         )
+        counts = db.execute(
+            select(
+                m.practice_session_item.c.session_id,
+                m.practice_session_item.c.item_status,
+                func.count(),
+            )
+            .where(m.practice_session_item.c.session_id.in_(unique_sessions))
+            .group_by(
+                m.practice_session_item.c.session_id,
+                m.practice_session_item.c.item_status,
+            )
+        ).all()
+        tally = {sid: {"pending": 0, "answered": 0} for sid in unique_sessions}
+        for sid, status, total in counts:
+            if status in tally[sid]:
+                tally[sid][status] = int(total)
+        for sid, state in tally.items():
+            pending_count = state["pending"]
+            answered_count = state["answered"]
+            remaining = pending_count + answered_count
+            if pending_count == 0 and answered_count > 0:
+                values = dict(status="completed", completed_at=now, question_count=answered_count)
+            elif pending_count == 0:
+                values = dict(status="abandoned", completed_at=None, question_count=0)
+            else:
+                values = dict(question_count=remaining)
+            db.execute(
+                update(m.practice_session)
+                .where(
+                    m.practice_session.c.id == sid,
+                    m.practice_session.c.status == "in_progress",
+                )
+                .values(**values)
+            )
         # Already judged answers and historical sessions remain intact.
         for session_id in sorted(set(sessions)):
             rows = list(

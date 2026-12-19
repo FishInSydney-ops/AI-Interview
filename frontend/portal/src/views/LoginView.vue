@@ -17,9 +17,20 @@ const selection = {
   subject_id: selectionId(route.query.subject_id),
   route_id: selectionId(route.query.route_id),
 }
+const practiceQuery = {
+  stage_id: selectionId(route.query.stage_id),
+  subject_id: selectionId(route.query.subject_id),
+  ...(route.query.mode === 'random' ? { mode: 'random' } : {}),
+  ...(route.query.continue === 'true' ? { continue: 'true' } : {}),
+  ...(route.query.order === 'sequential' || route.query.order === 'random' ? { order: String(route.query.order) } : {}),
+}
 const destination = redirect === '/routes' ? { path: '/routes', query: selection }
+  : redirect === '/practice' ? { path: '/practice', query: practiceQuery }
+  : redirect === '/questions' ? { path: '/questions', query: { subject_id: selection.subject_id, stage_id: practiceQuery.stage_id } }
   : redirect === '/profile' ? '/profile' : '/'
 const query = redirect === '/routes' ? { redirect, ...selection }
+  : redirect === '/practice' ? { redirect, ...practiceQuery }
+  : redirect === '/questions' ? { redirect, subject_id: selection.subject_id, stage_id: practiceQuery.stage_id }
   : redirect === '/profile' ? { redirect } : {}
 const username = ref(account.registeredName)
 const password = ref('')

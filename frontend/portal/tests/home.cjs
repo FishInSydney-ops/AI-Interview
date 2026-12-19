@@ -55,6 +55,18 @@ async function test() {
         await ready()
         continue
       }
+      if (href.startsWith('/questions')) {
+        await get('.questions-page h1').waitFor()
+        await get('.qb-banner nav a').click()
+        await ready()
+        continue
+      }
+      if (href.startsWith('/practice')) {
+        await get('.practice-page h1').waitFor()
+        await get('.pr-banner nav a').click()
+        await ready()
+        continue
+      }
       if (href === '/profile') {
         await get('#student-username').waitFor()
         assert.equal(new URL(page.url()).searchParams.get('redirect'), '/profile')

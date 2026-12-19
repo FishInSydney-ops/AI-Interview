@@ -462,9 +462,8 @@ question = Table(
     ),
     CheckConstraint(
         "question_type <> 'short_answer' OR "
-        "(status <> 'published' AND reference_answer IS NOT NULL "
-        "AND length(trim(reference_answer)) > 0)",
-        name="ck_question_short_answer_admin",
+        "(reference_answer IS NOT NULL AND length(trim(reference_answer)) > 0)",
+        name="ck_question_short_answer_ref",
     ),
     CheckConstraint("difficulty IN ('easy', 'medium', 'hard')"),
     CheckConstraint("length(trim(prompt)) > 0"),
@@ -510,12 +509,15 @@ practice_session = Table(
         Integer,
         Computed("CASE WHEN status = 'in_progress' THEN 1 ELSE NULL END", persisted=True),
     ),
-    CheckConstraint("session_type IN ('stage', 'mistake')"),
+    CheckConstraint(
+        "session_type IN ('stage', 'mistake', 'random')", name="ck_practice_session_type"
+    ),
     CheckConstraint("status IN ('in_progress', 'completed', 'abandoned')"),
     CheckConstraint("question_count BETWEEN 0 AND 10"),
     CheckConstraint(
         "(session_type = 'stage' AND stage_id IS NOT NULL) "
-        "OR (session_type = 'mistake' AND stage_id IS NULL)"
+        "OR (session_type IN ('mistake', 'random') AND stage_id IS NULL)",
+        name="ck_practice_session_stage",
     ),
     CheckConstraint(
         "(status = 'completed' AND completed_at IS NOT NULL AND question_count > 0) "
@@ -560,9 +562,20 @@ practice_answer = Table(
     Column("prompt_snapshot", Text, nullable=False),
     Column("explanation_snapshot", Text, nullable=True),
     Column("is_correct", Integer, nullable=False),
+    Column("submitted_answer", Text, nullable=True),
+    Column("reference_answer_snapshot", Text, nullable=True),
+    Column("ai_score", Integer, nullable=True),
+    Column("ai_feedback", Text, nullable=True),
+    Column("ai_key_points", JSON(none_as_null=True), nullable=True),
     Column("answered_at", DATETIME(fsp=6), nullable=False),
-    CheckConstraint("question_type_snapshot IN ('single', 'multiple', 'judgment')"),
+    CheckConstraint(
+        "question_type_snapshot IN ('single', 'multiple', 'judgment', 'short_answer')",
+        name="ck_practice_answer_type",
+    ),
     CheckConstraint("is_correct IN (0, 1)"),
+    CheckConstraint(
+        "ai_score IS NULL OR ai_score BETWEEN 0 AND 10", name="ck_practice_answer_ai_score"
+    ),
     UniqueConstraint("session_id", "question_id"),
     mysql_engine="InnoDB",
     mysql_charset="utf8mb4",

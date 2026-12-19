@@ -1,6 +1,43 @@
 <script setup lang="ts">
-import PortalIcon from './PortalIcon.vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
+import { useAccount } from '../account'
 import { accountLinks } from '../navigation'
+import { getStudentStatistics, type StudentStatistics } from '../practice'
+import PortalIcon from './PortalIcon.vue'
+
+const account = useAccount()
+const stats = ref<StudentStatistics | null>(null)
+let controller: AbortController | undefined
+
+async function loadStats() {
+  controller?.abort()
+  if (!account.student) {
+    stats.value = null
+    return
+  }
+  const current = new AbortController()
+  controller = current
+  try {
+    stats.value = await getStudentStatistics(current.signal)
+  } catch {
+    if (!current.signal.aborted) stats.value = null
+  }
+}
+
+watch(() => account.student?.id, () => {
+  void loadStats()
+}, { immediate: true })
+onUnmounted(() => controller?.abort())
+
+const items = computed(() => {
+  const s = stats.value
+  return [
+    { label: '学习天数', value: s ? String(s.learning_days) : '—' },
+    { label: '正确率', value: s && s.accuracy !== null ? `${Math.round(s.accuracy * 100)}%` : '—' },
+    { label: '总练习数', value: s ? String(s.completed_practice_count) : '—' },
+    { label: '今日已刷', value: s ? String(s.today_answered_count) : '—' },
+  ]
+})
 </script>
 
 <template>
@@ -16,8 +53,8 @@ import { accountLinks } from '../navigation'
         <nav aria-label="个人学习"><RouterLink v-for="item in accountLinks" :key="item.to" :to="item.to">{{ item.label }}</RouterLink></nav>
       </div>
       <dl>
-        <div v-for="label in ['连续学习天数', '正确率', '总练习数', '今日已刷']" :key="label">
-          <dt>{{ label }}</dt><dd aria-label="统计暂未开放">—</dd>
+        <div v-for="item in items" :key="item.label">
+          <dt>{{ item.label }}</dt><dd :aria-label="item.value === '—' ? '暂无数据' : undefined">{{ item.value }}</dd>
         </div>
       </dl>
     </div>

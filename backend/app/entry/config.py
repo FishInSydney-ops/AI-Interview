@@ -50,3 +50,8 @@ class Settings(BaseSettings):
         "模型评估",
         "AIGC工程化",
     ]
+    llm_base_url: str = ""
+    llm_api_key: SecretStr = SecretStr("")
+    llm_model: str = ""
+    llm_timeout_seconds: float = 30.0
+    presentation_token_secret: SecretStr = SecretStr("")

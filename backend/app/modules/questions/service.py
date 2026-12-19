@@ -12,7 +12,9 @@ from app.modules.system.service import SystemService, audit
 questions, options, stages, subjects = m.question, m.question_option, m.stage, m.subject
 
 
-def answer_body(prompt, choices):
+def answer_body(prompt, choices, question_type=None, reference_answer=None):
+    if question_type == "short_answer":
+        return ["short_answer", prompt, reference_answer or ""]
     return [prompt, [[item["content"], bool(item["is_correct"])] for item in choices]]
 
 
@@ -202,8 +204,6 @@ class QuestionService(SystemService):
     def publication(self, question_id, publish, actor, context):
         with self.writing(actor, "question:review") as db:
             row = get(db, questions, question_id, False)
-            if publish and row["question_type"] == "short_answer":
-                raise AppError(409, "QUESTION_INTERNAL_ONLY", "简答题仅供后台维护，不可上架")
             if (row["status"] == "published") == publish:
                 return self.with_options(db, row)
             values = {"status": "published" if publish else "unpublished", "updated_at": utc_now()}
@@ -213,7 +213,14 @@ class QuestionService(SystemService):
                     raise AppError(409, "STAGE_DISABLED", "请先启用所属阶段")
                 choices = self.with_options(db, row)["options"]
                 validate(row, choices)
-                fingerprint = digest(answer_body(row["prompt"], choices))
+                fingerprint = digest(
+                    answer_body(
+                        row["prompt"],
+                        choices,
+                        question_type=row["question_type"],
+                        reference_answer=row["reference_answer"],
+                    )
+                )
                 if row["last_published_fingerprint"] not in (None, fingerprint):
                     db.execute(
                         update(m.mistake_record)

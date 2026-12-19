@@ -31,9 +31,7 @@ class HomeData(BaseModel):
 def home_data(db):
     s, t, q, iq = subject.c, stage.c, question.c, interview_question.c
     active_stage = and_(t.deleted_at.is_(None), t.is_enabled == 1, s.deleted_at.is_(None))
-    published = and_(
-        q.status == "published", q.deleted_at.is_(None), q.question_type != "short_answer"
-    )
+    published = and_(q.status == "published", q.deleted_at.is_(None))
     question_counts = (
         select(q.stage_id, func.count().label("n")).where(published).group_by(q.stage_id).subquery()
     )

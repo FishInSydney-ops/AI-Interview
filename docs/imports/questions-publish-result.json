@@ -1,0 +1,16 @@
+{
+  "published_at": "2026-12-19T13:09:55.240661+00:00",
+  "backup": "backend/.backups/before-questions-publish-20261220-000954.sql",
+  "result": {
+    "published_count": 300
+  },
+  "summary": {
+    "ready_count": 300,
+    "invalid_count": 0,
+    "by_type": {
+      "single": 72,
+      "multiple": 34,
+      "short_answer": 194
+    }
+  }
+}

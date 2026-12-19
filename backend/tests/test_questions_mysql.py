@@ -79,23 +79,25 @@ def test_import_supplied_workbooks_and_block_short_publication(api):  # noqa: F8
     detail = data(client.get(url))
     assert detail["reference_answer"] and detail["explanation"] and detail["tags"]
     assert detail["options"] == [] and detail["status"] == "draft"
-    assert (
-        client.post(url + "/publications", headers=ORIGIN, json={}).json()["code"]
-        == "QUESTION_INTERNAL_ONLY"
-    )
     with pytest.raises(OperationalError) as blocked, engine.begin() as db:
         db.execute(
-            update(m.question)
-            .where(m.question.c.id == short["id"])
-            .values(status="published", last_published_fingerprint="test")
+            update(m.question).where(m.question.c.id == short["id"]).values(reference_answer="   ")
         )
     assert blocked.value.orig.args[0] == 3819
+    published_short = data(client.post(url + "/publications", headers=ORIGIN, json={}))
+    assert published_short["status"] == "published"
+    assert (
+        client.patch(url, headers=ORIGIN, json={"reference_answer": "上架中修改"}).status_code
+        == 409
+    )
+    data(client.delete(url + "/publication", headers=ORIGIN))
     edited = data(client.patch(url, headers=ORIGIN, json={"reference_answer": "人工校对后的答案"}))
     assert edited["answer_revision"] == detail["answer_revision"] + 1
     data(client.delete(url, headers=ORIGIN))
     restored = data(client.post(url + "/restorations", headers=ORIGIN, json={}))
     assert (
-        restored["reference_answer"] == edited["reference_answer"] and restored["status"] == "draft"
+        restored["reference_answer"] == edited["reference_answer"]
+        and restored["status"] == "unpublished"
     )
     with engine.connect() as db:
         assert (
