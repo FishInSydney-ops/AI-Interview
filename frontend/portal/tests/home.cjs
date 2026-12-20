@@ -67,6 +67,12 @@ async function test() {
         await ready()
         continue
       }
+      if (href === '/mistakes') {
+        await get('.mistakes-page h1').waitFor()
+        await get('.mk-banner nav a').click()
+        await ready()
+        continue
+      }
       if (href === '/profile') {
         await get('#student-username').waitFor()
         assert.equal(new URL(page.url()).searchParams.get('redirect'), '/profile')

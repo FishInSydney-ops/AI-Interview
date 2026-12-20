@@ -31,6 +31,35 @@ export const SESSION_STATUS_LABELS: Record<SessionStatus, string> = {
   abandoned: '已结束',
 }
 
+export type MistakeStatus = 'pending' | 'mastered'
+export type MistakeLevel = 'occasional' | 'repeated' | 'frequent'
+
+export const MISTAKE_LEVEL_LABELS: Record<MistakeLevel, string> = {
+  occasional: '偶尔错误',
+  repeated: '多次错误',
+  frequent: '高频易错',
+}
+
+export interface MistakeItem {
+  question_id: number
+  error_count: number
+  consecutive_correct: number
+  last_wrong_at: string
+  mastered: boolean
+  level: MistakeLevel
+  available: boolean
+  subject_id: number | null
+  subject_name: string | null
+  stage_id: number | null
+  stage_name: string | null
+  difficulty: Difficulty | null
+  last_wrong: PracticeAttempt
+}
+
+export interface MistakePage extends Page<MistakeItem> {
+  pending_reviewable_count: number
+}
+
 export const optionLetter = (order: number) => String.fromCharCode(64 + order)
 
 export interface Page<T> {
@@ -211,6 +240,7 @@ export const getStudentStatistics = (signal?: AbortSignal) =>
 export const createPracticeSession = (payload: {
   session_type: SessionType
   stage_id?: number
+  question_id?: number
   order_mode?: OrderMode
   question_type?: QuestionType
   question_limit?: number
@@ -219,6 +249,33 @@ export const createPracticeSession = (payload: {
     method: 'POST',
     body: JSON.stringify(payload),
   })
+
+export const getMistakes = (
+  params: {
+    status?: MistakeStatus | ''
+    level?: MistakeLevel | ''
+    subject_id?: number | ''
+    question_type?: QuestionType | ''
+    keyword?: string
+    page?: number
+    page_size?: number
+  },
+  signal?: AbortSignal,
+) => {
+  const query = new URLSearchParams({
+    page: String(params.page ?? 1),
+    page_size: String(params.page_size ?? 15),
+  })
+  if (params.status) query.set('status', params.status)
+  if (params.level) query.set('level', params.level)
+  if (params.subject_id) query.set('subject_id', String(params.subject_id))
+  if (params.question_type) query.set('question_type', params.question_type)
+  if (params.keyword?.trim()) query.set('keyword', params.keyword.trim())
+  return apiRequest<MistakePage>(`${base}/mistakes?${query}`, { signal })
+}
+
+export const removeMistake = (questionId: number) =>
+  apiRequest<null>(`${base}/mistakes/${questionId}`, { method: 'DELETE' })
 
 export const listPracticeSessions = (params?: { status?: SessionStatus; page?: number; page_size?: number }) => {
   const query = new URLSearchParams({

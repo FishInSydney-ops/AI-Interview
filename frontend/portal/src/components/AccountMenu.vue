@@ -52,6 +52,7 @@ async function signOut() {
     </button>
     <div v-show="open" id="account-panel">
       <RouterLink to="/profile" @click="open = false"><PortalIcon name="user" />个人中心</RouterLink>
+      <RouterLink to="/mistakes" @click="open = false"><PortalIcon name="book" />我的错题</RouterLink>
       <button @click="open = false; error = ''; dialog?.showModal()"><PortalIcon name="logout" />退出登录</button>
     </div>
     <dialog ref="dialog" aria-labelledby="logout-title" @keydown.esc.stop>

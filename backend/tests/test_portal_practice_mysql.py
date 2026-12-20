@@ -230,3 +230,79 @@ def test_question_bank_and_full_practice_flow(api):  # noqa: F811
             .one()
         )
         assert row["status"] == "abandoned" and row["question_count"] == 0
+
+    # Mistake book: list, single-question retry, auto-mastery, logical remove & regression
+    mistakes = client.get(PORTAL + "/mistakes").json()["data"]
+    assert mistakes["total"] == 1 and mistakes["pending_reviewable_count"] == 1
+    assert mistakes["items"][0]["question_id"] == single_id
+    assert mistakes["items"][0]["level"] == "occasional"
+    assert mistakes["items"][0]["available"] is True
+
+    # Retry single mistake 3 consecutive times -> auto-mastered
+    for expected_consecutive in (1, 2, 3):
+        retry_res = client.post(
+            PORTAL + "/practice-sessions",
+            headers=HEADERS,
+            json={"session_type": "mistake", "question_id": single_id},
+        )
+        assert retry_res.status_code == 201, retry_res.text
+        retry_sid = retry_res.json()["data"]["id"]
+        token = client.post(
+            f"{PORTAL}/practice-sessions/{retry_sid}/items/{single_id}/presentations",
+            headers=HEADERS,
+            json={},
+        ).json()["data"]["presentation_token"]
+        ans = client.post(
+            f"{PORTAL}/practice-sessions/{retry_sid}/items/{single_id}/answers",
+            headers=HEADERS,
+            json={"presentation_token": token, "selected_orders": [2]},
+        )
+        assert ans.status_code == 200 and ans.json()["data"]["attempt"]["is_correct"] is True
+        m_row = client.get(PORTAL + "/mistakes").json()["data"]["items"][0]
+        assert m_row["consecutive_correct"] == expected_consecutive
+
+    assert (
+        client.get(PORTAL + "/mistakes", params={"status": "mastered"}).json()["data"]["total"] == 1
+    )
+    assert client.get(PORTAL + "/mistakes").json()["data"]["pending_reviewable_count"] == 0
+
+    # Logical remove hides mistake
+    rm = client.delete(f"{PORTAL}/mistakes/{single_id}", headers=HEADERS)
+    assert rm.status_code == 200
+    assert client.get(PORTAL + "/mistakes").json()["data"]["total"] == 0
+
+    # Answering wrong again restores removed mistake and resets consecutive_correct to 0
+    again = client.post(
+        PORTAL + "/practice-sessions",
+        headers=HEADERS,
+        json={"session_type": "stage", "stage_id": stage_id, "question_type": "single"},
+    )
+    again_sid = again.json()["data"]["id"]
+    token2 = client.post(
+        f"{PORTAL}/practice-sessions/{again_sid}/items/{single_id}/presentations",
+        headers=HEADERS,
+        json={},
+    ).json()["data"]["presentation_token"]
+    client.post(
+        f"{PORTAL}/practice-sessions/{again_sid}/items/{single_id}/answers",
+        headers=HEADERS,
+        json={"presentation_token": token2, "selected_orders": [1]},
+    )
+    restored = client.get(PORTAL + "/mistakes").json()["data"]["items"][0]
+    assert restored["error_count"] == 2 and restored["consecutive_correct"] == 0
+    assert restored["level"] == "repeated"
+
+    # Unpublished question remains visible with snapshot and available=False
+    with engine.begin() as db:
+        db.execute(
+            update(m.question).where(m.question.c.id == single_id).values(status="unpublished")
+        )
+    unavail = client.get(PORTAL + "/mistakes").json()["data"]
+    assert unavail["total"] == 1 and unavail["items"][0]["available"] is False
+    assert unavail["pending_reviewable_count"] == 0
+    blocked_retry = client.post(
+        PORTAL + "/practice-sessions",
+        headers=HEADERS,
+        json={"session_type": "mistake", "question_id": single_id},
+    )
+    assert blocked_retry.status_code == 409 and blocked_retry.json()["code"] == "NO_QUESTIONS"

@@ -534,11 +534,14 @@ class PracticeService:
         order_mode: str,
         question_type: str | None,
         question_limit: int,
+        question_id: int | None = None,
     ) -> dict:
         if session_type == "stage" and stage_id is None:
             raise AppError(400, "VALIDATION_ERROR", "阶段练习必须指定 stage_id")
         if session_type != "stage" and stage_id is not None:
             raise AppError(400, "VALIDATION_ERROR", "随机练习和错题复习不可指定 stage_id")
+        if question_id is not None and session_type != "mistake":
+            raise AppError(400, "VALIDATION_ERROR", "仅错题重做支持指定 question_id")
 
         with self.engine.begin() as db:
             # 锁定当前学员行，串行化轮次创建，避免并发绕过单轮限制。
@@ -570,6 +573,19 @@ class PracticeService:
                     .select_from(available_question_from)
                     .where(available_question_where)
                 )
+            elif session_type == "mistake" and question_id is not None:
+                query = (
+                    select(q.id)
+                    .select_from(
+                        m.mistake_record.join(available_question_from, q.id == mr.question_id)
+                    )
+                    .where(
+                        available_question_where,
+                        mr.student_id == student_id,
+                        mr.question_id == question_id,
+                        mr.removed_at.is_(None),
+                    )
+                )
             else:
                 query = (
                     select(q.id)
@@ -588,7 +604,12 @@ class PracticeService:
 
             candidate_ids = list(db.execute(query.order_by(q.id)).scalars())
             if not candidate_ids:
-                raise AppError(409, "NO_QUESTIONS", "当前条件下暂无可练习的已上架题目")
+                msg = (
+                    "该错题已下架或暂不可重做"
+                    if question_id is not None
+                    else "当前条件下暂无可练习的已上架题目"
+                )
+                raise AppError(409, "NO_QUESTIONS", msg)
 
             limit = max(1, min(int(question_limit), 10))
             if order_mode == "sequential":
@@ -1045,3 +1066,152 @@ class PracticeService:
                 "attempt": _attempt_dict(db, saved_answer),
                 "session": _session_summary(db, updated_session),
             }
+
+    def list_mistakes(
+        self,
+        student_id: int,
+        *,
+        status: str | None = None,
+        level: str | None = None,
+        subject_id: int | None = None,
+        question_type: str | None = None,
+        keyword: str = "",
+        page: int = 1,
+        page_size: int = 15,
+    ) -> dict:
+        query = (
+            select(
+                mr.id.label("mistake_id"),
+                mr.question_id,
+                mr.last_wrong_answer_id,
+                mr.error_count,
+                mr.consecutive_correct,
+                mr.last_wrong_at,
+                pa.answered_at,
+                pa.question_type_snapshot,
+                pa.prompt_snapshot,
+                pa.explanation_snapshot,
+                pa.is_correct,
+                pa.submitted_answer,
+                pa.reference_answer_snapshot,
+                pa.ai_score,
+                pa.ai_feedback,
+                pa.ai_key_points,
+                q.difficulty,
+                q.stage_id,
+                t.name.label("stage_name"),
+                s.id.label("subject_id"),
+                s.name.label("subject_name"),
+                case((available_question_where, 1), else_=0).label("is_available"),
+            )
+            .select_from(
+                m.mistake_record.join(m.practice_answer, pa.id == mr.last_wrong_answer_id)
+                .outerjoin(m.question, q.id == mr.question_id)
+                .outerjoin(m.stage, t.id == q.stage_id)
+                .outerjoin(m.subject, s.id == t.subject_id)
+            )
+            .where(mr.student_id == student_id, mr.removed_at.is_(None))
+        )
+        if status == "pending":
+            query = query.where(mr.consecutive_correct < 3)
+        elif status == "mastered":
+            query = query.where(mr.consecutive_correct >= 3)
+        if level == "occasional":
+            query = query.where(mr.error_count == 1)
+        elif level == "repeated":
+            query = query.where(mr.error_count == 2)
+        elif level == "frequent":
+            query = query.where(mr.error_count >= 3)
+        if subject_id is not None:
+            query = query.where(s.id == subject_id)
+        if question_type:
+            query = query.where(pa.question_type_snapshot == question_type)
+        if keyword:
+            query = query.where(pa.prompt_snapshot.contains(keyword, autoescape=True))
+
+        with self.engine.connect() as db:
+            page_data = pagination(
+                db, query, (mr.last_wrong_at.desc(), mr.id.desc()), page, page_size
+            )
+            answer_ids = [row["last_wrong_answer_id"] for row in page_data["items"]]
+            options_map: dict[int, list[dict]] = {}
+            if answer_ids:
+                for opt in db.execute(
+                    select(m.practice_answer_option)
+                    .where(pao.practice_answer_id.in_(answer_ids))
+                    .order_by(pao.practice_answer_id, pao.option_order)
+                ).mappings():
+                    options_map.setdefault(opt["practice_answer_id"], []).append(
+                        {
+                            "option_order": opt["option_order"],
+                            "content_snapshot": opt["content_snapshot"],
+                            "is_correct_snapshot": bool(opt["is_correct_snapshot"]),
+                            "is_selected": bool(opt["is_selected"]),
+                        }
+                    )
+
+            pending_reviewable = db.execute(
+                select(func.count())
+                .select_from(m.mistake_record.join(available_question_from, q.id == mr.question_id))
+                .where(
+                    available_question_where,
+                    mr.student_id == student_id,
+                    mr.removed_at.is_(None),
+                    mr.consecutive_correct < 3,
+                )
+            ).scalar_one()
+
+            items = []
+            for row in page_data["items"]:
+                err_count = int(row["error_count"])
+                item_level = (
+                    "frequent" if err_count >= 3 else "repeated" if err_count == 2 else "occasional"
+                )
+                consecutive = int(row["consecutive_correct"])
+                items.append(
+                    {
+                        "question_id": row["question_id"],
+                        "error_count": err_count,
+                        "consecutive_correct": consecutive,
+                        "last_wrong_at": row["last_wrong_at"],
+                        "mastered": consecutive >= 3,
+                        "level": item_level,
+                        "available": bool(row["is_available"]),
+                        "subject_id": row["subject_id"],
+                        "subject_name": row["subject_name"],
+                        "stage_id": row["stage_id"],
+                        "stage_name": row["stage_name"],
+                        "difficulty": row["difficulty"],
+                        "last_wrong": {
+                            "question_id": row["question_id"],
+                            "is_correct": bool(row["is_correct"]),
+                            "answered_at": row["answered_at"],
+                            "question_type_snapshot": row["question_type_snapshot"],
+                            "prompt_snapshot": row["prompt_snapshot"],
+                            "explanation_snapshot": row["explanation_snapshot"],
+                            "submitted_answer": row["submitted_answer"],
+                            "reference_answer_snapshot": row["reference_answer_snapshot"],
+                            "ai_score": row["ai_score"],
+                            "ai_feedback": row["ai_feedback"],
+                            "ai_key_points": row["ai_key_points"] or [],
+                            "options": options_map.get(row["last_wrong_answer_id"], []),
+                        },
+                    }
+                )
+            page_data["items"] = items
+            page_data["pending_reviewable_count"] = int(pending_reviewable)
+            return page_data
+
+    def remove_mistake(self, student_id: int, question_id: int) -> None:
+        with self.engine.begin() as db:
+            res = db.execute(
+                update(m.mistake_record)
+                .where(
+                    mr.student_id == student_id,
+                    mr.question_id == question_id,
+                    mr.removed_at.is_(None),
+                )
+                .values(removed_at=utc_now())
+            )
+            if res.rowcount == 0:
+                raise AppError(404, "NOT_FOUND", "错题记录不存在或已移除")

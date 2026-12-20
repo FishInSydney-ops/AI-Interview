@@ -28,8 +28,9 @@ const activeSession = ref<PracticeSessionSummary | null>(null)
 const history = ref<PracticeSessionSummary[]>([])
 const sessionDetail = ref<PracticeSessionDetail | null>(null)
 const pendingStart = ref<{
-  session_type: 'stage' | 'random'
+  session_type: 'stage' | 'random' | 'mistake'
   stage_id?: number
+  question_id?: number
   order_mode?: OrderMode
   question_type?: QuestionType
 } | null>(null)
@@ -59,6 +60,7 @@ const loginLink = computed(() => ({
   query: {
     redirect: '/practice',
     ...(route.query.stage_id ? { stage_id: String(route.query.stage_id) } : {}),
+    ...(route.query.question_id ? { question_id: String(route.query.question_id) } : {}),
     ...(route.query.mode ? { mode: String(route.query.mode) } : {}),
     ...(route.query.continue ? { continue: String(route.query.continue) } : {}),
     ...(route.query.order ? { order: String(route.query.order) } : {}),
@@ -135,8 +137,9 @@ async function loadCurrentItem() {
 }
 
 async function startSession(payload: {
-  session_type: 'stage' | 'random'
+  session_type: 'stage' | 'random' | 'mistake'
   stage_id?: number
+  question_id?: number
   order_mode?: OrderMode
   question_type?: QuestionType
 }) {
@@ -148,6 +151,7 @@ async function startSession(payload: {
     const created = await createPracticeSession({
       session_type: payload.session_type,
       stage_id: payload.stage_id,
+      question_id: payload.question_id,
       order_mode: payload.order_mode ?? 'random',
       question_type: payload.question_type,
       question_limit: 10,
@@ -182,6 +186,7 @@ async function abandonAndStart() {
       const created = await createPracticeSession({
         session_type: next.session_type,
         stage_id: next.stage_id,
+        question_id: next.question_id,
         order_mode: next.order_mode ?? 'random',
         question_type: next.question_type,
         question_limit: 10,
@@ -328,6 +333,8 @@ async function restartLikeCurrent() {
   if (!s) return
   if (s.session_type === 'stage' && s.stage_id) {
     await startSession({ session_type: 'stage', stage_id: s.stage_id, order_mode: 'random' })
+  } else if (s.session_type === 'mistake') {
+    await startSession({ session_type: 'mistake' })
   } else {
     await startSession({ session_type: 'random' })
   }
@@ -341,6 +348,7 @@ async function init() {
   try {
     await refreshLobby()
     const stageId = selectionId(route.query.stage_id)
+    const questionId = selectionId(route.query.question_id)
     const mode = route.query.mode
     const wantContinue = route.query.continue === 'true'
     const order: OrderMode = route.query.order === 'sequential' ? 'sequential' : 'random'
@@ -348,6 +356,16 @@ async function init() {
     if (wantContinue) {
       if (activeSession.value) await openSession(activeSession.value.id, true)
       else notice.value = '当前没有未完成的练习，可以选择下面的方式开始新一轮刷题。'
+      return
+    }
+    if (mode === 'mistake') {
+      const target = {
+        session_type: 'mistake' as const,
+        ...(questionId ? { question_id: questionId } : {}),
+        order_mode: 'random' as const,
+      }
+      if (activeSession.value) pendingStart.value = target
+      else await startSession(target)
       return
     }
     if (stageId) {
@@ -393,6 +411,7 @@ onMounted(() => {
           <p>客观题即时判分，简答题结合参考答案由 AI 大模型智能批改。</p>
         </div>
         <div class="pr-actions">
+          <RouterLink v-if="account.student" class="pr-btn" to="/mistakes"><PortalIcon name="book" />我的错题</RouterLink>
           <RouterLink class="pr-btn" to="/questions"><PortalIcon name="book" />浏览题库</RouterLink>
         </div>
       </div>
@@ -542,6 +561,7 @@ onMounted(() => {
               <div class="pr-actions">
                 <button class="pr-btn primary" type="button" :disabled="busy" @click="restartLikeCurrent">再来一轮</button>
                 <button class="pr-btn" type="button" @click="showSummary = false; currentIndex = 0">回顾答题详情</button>
+                <RouterLink v-if="currentSession.session_type === 'mistake'" class="pr-btn" to="/mistakes">返回我的错题</RouterLink>
                 <RouterLink class="pr-btn" to="/questions">返回题库</RouterLink>
               </div>
             </section>

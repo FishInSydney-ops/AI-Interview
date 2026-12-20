@@ -26,6 +26,8 @@ QuestionType = Literal["single", "multiple", "judgment", "short_answer"]
 Difficulty = Literal["easy", "medium", "hard"]
 SessionType = Literal["stage", "random", "mistake"]
 SessionStatus = Literal["in_progress", "completed", "abandoned"]
+MistakeStatus = Literal["pending", "mastered"]
+MistakeLevel = Literal["occasional", "repeated", "frequent"]
 
 
 class Input(BaseModel):
@@ -35,6 +37,7 @@ class Input(BaseModel):
 class CreateSessionBody(Input):
     session_type: SessionType
     stage_id: int | None = Field(None, gt=0, le=2**63 - 1)
+    question_id: int | None = Field(None, gt=0, le=2**63 - 1)
     order_mode: Literal["random", "sequential"] = "random"
     question_type: QuestionType | None = None
     question_limit: int = Field(10, ge=1, le=10)
@@ -116,11 +119,46 @@ def create_session(request: Request, body: CreateSessionBody):
         student_id,
         session_type=body.session_type,
         stage_id=body.stage_id,
+        question_id=body.question_id,
         order_mode=body.order_mode,
         question_type=body.question_type,
         question_limit=body.question_limit,
     )
     return respond(request, result, status=201)
+
+
+@router.get("/mistakes")
+def list_mistakes(
+    request: Request,
+    status: MistakeStatus | None = None,
+    level: MistakeLevel | None = None,
+    subject_id: int | None = Query(None, gt=0, le=2**63 - 1),
+    question_type: QuestionType | None = None,
+    keyword: str = Query("", max_length=128),
+    page: Page = 1,
+    page_size: PageSize = 15,
+):
+    student_id = require_student(request)
+    return respond(
+        request,
+        service(request).list_mistakes(
+            student_id,
+            status=status,
+            level=level,
+            subject_id=subject_id,
+            question_type=question_type,
+            keyword=keyword.strip(),
+            page=page,
+            page_size=page_size,
+        ),
+    )
+
+
+@router.delete("/mistakes/{question_id}")
+def delete_mistake(request: Request, question_id: Identifier):
+    student_id = require_student(request)
+    service(request).remove_mistake(student_id, question_id)
+    return respond(request)
 
 
 @router.get("/practice-sessions")
