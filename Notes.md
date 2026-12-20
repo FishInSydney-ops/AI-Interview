@@ -53,3 +53,8 @@ backend/.backups/before-student-0007-20261216-220553.sql
 
 # 学员登陆
 id: student password:12345678
+
+# DeepSeek API KEY:
+For YunShuZhiXue:
+sk-a0a6da7c79d2445282378ba71b6cd5e9
+

@@ -174,9 +174,16 @@ const base = '/api/v1/portal'
 export const getQuestionBankSubjects = (signal?: AbortSignal) =>
   apiRequest<{ items: QuestionBankSubject[] }>(base + '/question-bank/subjects', { signal })
 
-export const getSubjectStages = (subjectId: number, page = 1, pageSize = 50, signal?: AbortSignal) =>
+export const getSubjectStages = (
+  subjectId: number,
+  page = 1,
+  pageSize = 50,
+  signal?: AbortSignal,
+  hasQuestions = false,
+) =>
   apiRequest<Page<QuestionBankStage>>(
-    `${base}/subjects/${subjectId}/stages?page=${page}&page_size=${pageSize}`,
+    `${base}/subjects/${subjectId}/stages?page=${page}&page_size=${pageSize}`
+      + (hasQuestions ? '&has_questions=true' : ''),
     { signal },
   )
 

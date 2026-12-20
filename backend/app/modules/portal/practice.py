@@ -64,12 +64,19 @@ def question_bank_subjects(request: Request):
 
 @router.get("/subjects/{subject_id}/stages")
 def subject_stages(
-    request: Request, subject_id: Identifier, page: Page = 1, page_size: PageSize = 50
+    request: Request,
+    subject_id: Identifier,
+    has_questions: bool = False,
+    page: Page = 1,
+    page_size: PageSize = 50,
 ):
     with request.app.state.connections.engine.connect() as db:
         student_id = student_for_preview(db, request)
     return respond(
-        request, service(request).subject_stages(subject_id, student_id, page, page_size)
+        request,
+        service(request).subject_stages(
+            subject_id, student_id, page, page_size, has_questions=has_questions
+        ),
     )
 
 

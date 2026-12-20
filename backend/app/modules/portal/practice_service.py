@@ -360,7 +360,13 @@ class PracticeService:
             return [dict(row) for row in db.execute(query).mappings()]
 
     def subject_stages(
-        self, subject_id: int, student_id: int | None, page: int, page_size: int
+        self,
+        subject_id: int,
+        student_id: int | None,
+        page: int,
+        page_size: int,
+        *,
+        has_questions: bool = False,
     ) -> dict:
         counts = (
             select(
@@ -392,6 +398,8 @@ class PracticeService:
             .outerjoin(counts, counts.c.stage_id == t.id)
             .where(t.subject_id == subject_id, t.deleted_at.is_(None), t.is_enabled == 1)
         )
+        if has_questions:
+            query = query.where(func.coalesce(counts.c.question_count, 0) > 0)
         with self.engine.connect() as db:
             exists_subject = db.execute(
                 select(s.id).where(s.id == subject_id, s.deleted_at.is_(None))

@@ -2,7 +2,7 @@ import { apiRequest } from '@yunshu/shared/api'
 
 export const kinds = { single: '单选', multiple: '多选', judgment: '判断', short_answer: '简答' } as const
 export const difficulties = { easy: '简单', medium: '中等', hard: '困难' } as const
-export const statuses = { draft: '草稿', published: '已上架', unpublished: '已下架' } as const
+export const statuses = { draft: '草稿', published: '审核通过（已上架）', unpublished: '已下架' } as const
 export type Kind = keyof typeof kinds
 export type Difficulty = keyof typeof difficulties
 export type Status = keyof typeof statuses

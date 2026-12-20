@@ -160,7 +160,7 @@ async function save() {
 }
 
 const actions = {
-  publish: { title: '核验并上架', message: '确认已人工检查题干、选项和正确答案？', run: questionsApi.publish },
+  publish: { title: '审核通过并上架', message: '确认已人工检查题干、选项和正确答案？', run: questionsApi.publish },
   unpublish: { title: '下架', message: '下架后题目不再供学员作答，历史记录保留。', run: questionsApi.unpublish },
   remove: { title: '移入回收站', message: '删除不影响历史作答，可在回收站恢复。', run: questionsApi.remove },
   restore: { title: '恢复', message: '恢复题目及其原有状态。', run: questionsApi.restore },
@@ -245,7 +245,7 @@ onMounted(() => {
                 <template v-if="!deleted">
                   <button v-if="can('edit')" :disabled="busy" @click="showEditor(row)">编辑</button>
                   <button v-if="can('review')" :disabled="busy"
-                    @click="change(row, row.status === 'published' ? 'unpublish' : 'publish')">{{ row.status === 'published' ? '下架' : '上架' }}</button>
+                    @click="change(row, row.status === 'published' ? 'unpublish' : 'publish')">{{ row.status === 'published' ? '下架' : '审核通过并上架' }}</button>
                   <button v-if="can('delete')" :disabled="busy" @click="change(row, 'remove')">删除</button>
                 </template>
                 <button v-else-if="can('delete')" :disabled="busy" @click="change(row, 'restore')">恢复</button>

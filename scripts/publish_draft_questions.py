@@ -44,27 +44,40 @@ def plan(engine) -> dict:
                 .order_by(m.question.c.id)
             ).mappings()
         ]
-        if not rows:
-            return {"ready": [], "invalid": []}
-        ids = [row["id"] for row in rows]
+        interview_ids = list(
+            db.execute(
+                select(m.interview_question.c.id)
+                .join(m.subject, m.subject.c.id == m.interview_question.c.subject_id)
+                .where(
+                    and_(
+                        m.interview_question.c.deleted_at.is_(None),
+                        m.interview_question.c.status == "draft",
+                        m.subject.c.deleted_at.is_(None),
+                    )
+                )
+                .order_by(m.interview_question.c.id)
+            ).scalars()
+        )
         options_by_qid: dict[int, list[dict]] = {}
-        for opt in db.execute(
-            select(
-                m.question_option.c.question_id,
-                m.question_option.c.option_order,
-                m.question_option.c.content,
-                m.question_option.c.is_correct,
-            )
-            .where(m.question_option.c.question_id.in_(ids))
-            .order_by(m.question_option.c.option_order)
-        ).mappings():
-            options_by_qid.setdefault(opt["question_id"], []).append(
-                {
-                    "option_order": opt["option_order"],
-                    "content": opt["content"],
-                    "is_correct": bool(opt["is_correct"]),
-                }
-            )
+        if rows:
+            ids = [row["id"] for row in rows]
+            for opt in db.execute(
+                select(
+                    m.question_option.c.question_id,
+                    m.question_option.c.option_order,
+                    m.question_option.c.content,
+                    m.question_option.c.is_correct,
+                )
+                .where(m.question_option.c.question_id.in_(ids))
+                .order_by(m.question_option.c.option_order)
+            ).mappings():
+                options_by_qid.setdefault(opt["question_id"], []).append(
+                    {
+                        "option_order": opt["option_order"],
+                        "content": opt["content"],
+                        "is_correct": bool(opt["is_correct"]),
+                    }
+                )
 
     ready = []
     invalid = []
@@ -90,7 +103,7 @@ def plan(engine) -> dict:
                 "fingerprint": fingerprint,
             }
         )
-    return {"ready": ready, "invalid": invalid}
+    return {"ready": ready, "invalid": invalid, "interview_ready": interview_ids}
 
 
 def summarize(data: dict) -> dict:
@@ -99,6 +112,7 @@ def summarize(data: dict) -> dict:
         "ready_count": len(data["ready"]),
         "invalid_count": len(data["invalid"]),
         "by_type": dict(counts),
+        "interview_ready_count": len(data["interview_ready"]),
     }
 
 
@@ -173,8 +187,31 @@ def apply(engine, expected: dict) -> dict:
             "ip": "local-maintenance",
             "request_id": "publish-questions-" + datetime.now().strftime("%Y%m%d%H%M%S"),
         }
-        audit(db, actor, "question.publish.batch", f"批量上架题目:{published_count}道", ctx)
-    return {"published_count": published_count}
+        if published_count:
+            audit(db, actor, "question.publish.batch", f"批量上架题目:{published_count}道", ctx)
+        interview_published_count = 0
+        if actual["interview_ready"]:
+            res = db.execute(
+                update(m.interview_question)
+                .where(
+                    m.interview_question.c.id.in_(actual["interview_ready"]),
+                    m.interview_question.c.deleted_at.is_(None),
+                    m.interview_question.c.status == "draft",
+                )
+                .values(status="published", updated_at=now)
+            )
+            interview_published_count = res.rowcount
+            audit(
+                db,
+                actor,
+                "kb.publish.batch",
+                f"批量上架面试题:{interview_published_count}道",
+                ctx,
+            )
+    return {
+        "published_count": published_count,
+        "interview_published_count": interview_published_count,
+    }
 
 
 def main():
@@ -192,7 +229,7 @@ def main():
             print("无效题目:", json.dumps(planned["invalid"][:10], ensure_ascii=False))
             raise SystemExit(1)
         if args.apply:
-            if not planned["ready"]:
+            if not planned["ready"] and not planned["interview_ready"]:
                 print("无需变更：没有可上架的草稿题目。")
                 return
             saved_backup = backup(settings)

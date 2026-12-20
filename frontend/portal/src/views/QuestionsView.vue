@@ -31,13 +31,18 @@ const typeFilter = ref<QuestionType | ''>('')
 const difficultyFilter = ref<Difficulty | ''>('')
 const keywordInput = ref('')
 const keyword = ref('')
+const showAllStages = ref(false)
 
 const detailDialog = ref<HTMLDialogElement>()
 const detail = ref<QuestionDetail | null>(null)
 const detailLoading = ref(false)
 const detailError = ref('')
 
-const activeSubjectId = computed(() => selectionId(route.query.subject_id) ?? subjects.value[0]?.id)
+const activeSubjectId = computed(
+  () => selectionId(route.query.subject_id)
+    ?? subjects.value.find(item => item.question_count > 0)?.id
+    ?? subjects.value[0]?.id,
+)
 const activeSubject = computed(() => subjects.value.find(item => item.id === activeSubjectId.value))
 const activeStageId = computed(() => selectionId(route.query.stage_id))
 const activeStage = computed(() => stages.value.find(item => item.id === activeStageId.value))
@@ -72,7 +77,7 @@ async function loadStages(subjectId: number | undefined) {
   loadingStages.value = true
   error.value = ''
   try {
-    stages.value = (await getSubjectStages(subjectId, 1, 100, ctrl.signal)).items
+    stages.value = (await getSubjectStages(subjectId, 1, 100, ctrl.signal, !showAllStages.value)).items
   } catch (cause) {
     if (!ctrl.signal.aborted) error.value = message(cause)
   } finally {
@@ -116,7 +121,13 @@ function selectSubject(subjectId: number) {
   difficultyFilter.value = ''
   keywordInput.value = ''
   keyword.value = ''
+  showAllStages.value = false
   void router.replace({ path: '/questions', query: { subject_id: subjectId } })
+}
+
+function toggleStageScope() {
+  showAllStages.value = !showAllStages.value
+  void loadStages(activeSubjectId.value)
 }
 
 function openStage(stageId: number) {
@@ -242,13 +253,21 @@ onUnmounted(() => {
               <h2>{{ activeSubject?.name ?? '选择学科' }}</h2>
               <p>{{ activeSubject?.description || '选择一个阶段查看题目，或直接开始 10 题专项练习。' }}</p>
             </div>
-            <span v-if="activeSubject" class="qb-count-pill">共 {{ activeSubject.question_count }} 道已上架题目</span>
+            <div class="qb-stage-actions">
+              <span v-if="activeSubject" class="qb-count-pill">共 {{ activeSubject.question_count }} 道已上架题目</span>
+              <button v-if="activeSubject" class="qb-btn" type="button" :disabled="loadingStages" @click="toggleStageScope">
+                {{ showAllStages ? '仅看有题阶段' : '显示全部阶段' }}
+              </button>
+            </div>
           </div>
 
           <div v-if="loadingStages" class="qb-empty" role="status">正在加载阶段列表…</div>
           <div v-else-if="!stages.length" class="qb-empty">
             <PortalIcon name="book" />
-            <span>该学科暂无已开放的学习阶段</span>
+            <span>{{ showAllStages ? '该学科暂无已开放的学习阶段' : '该学科暂无已上架题目' }}</span>
+            <button v-if="!showAllStages && activeSubject?.stage_count" class="qb-btn" type="button" @click="toggleStageScope">
+              查看全部阶段（{{ activeSubject.stage_count }}）
+            </button>
           </div>
           <div v-else class="qb-stage-list">
             <article v-for="stage in stages" :key="stage.id" class="qb-stage-item">
