@@ -19,6 +19,8 @@ from app.modules.courses.router import router as courses_router
 from app.modules.interviews.router import router as interviews_router
 from app.modules.portal.auth import router as portal_auth_router
 from app.modules.portal.home import router as portal_home_router
+from app.modules.portal.interview import router as portal_interview_router
+from app.modules.portal.interview_llm import InterviewAgent
 from app.modules.portal.learning import router as learning_router
 from app.modules.portal.llm import ShortAnswerGrader
 from app.modules.portal.practice import router as practice_router
@@ -40,9 +42,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.settings = settings
         app.state.connections = Connections(settings)
         app.state.short_answer_grader = ShortAnswerGrader.from_settings(settings)
+        app.state.interview_agent = InterviewAgent.from_settings(settings)
         try:
             yield
         finally:
+            app.state.interview_agent.close()
             app.state.short_answer_grader.close()
             app.state.connections.close()
 
@@ -187,6 +191,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(public_router)
     app.include_router(portal_auth_router)
     app.include_router(portal_home_router)
+    app.include_router(portal_interview_router)
     app.include_router(learning_router)
     app.include_router(practice_router)
     return app

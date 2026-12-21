@@ -102,7 +102,7 @@ onUnmounted(() => controller.abort())
     <section class="ai-intro">
       <div class="wrap">
         <div class="ai-copy">
-          <span>即将上线</span>
+          <span>现已上线</span>
           <h2>AI 模拟面试官</h2>
           <p>从一个技术问题开始，练习如何解释思路、举例说明，再面对面试官的追问。</p>
           <ul>
@@ -110,7 +110,7 @@ onUnmounted(() => controller.abort())
               <PortalIcon name="check" />{{ text }}
             </li>
           </ul>
-          <RouterLink class="button primary" to="/interview">了解 AI 面试 <PortalIcon name="arrow" /></RouterLink>
+          <RouterLink class="button primary" to="/interview">立即体验 AI 面试 <PortalIcon name="arrow" /></RouterLink>
         </div>
         <div class="conversation">
           <h3><PortalIcon name="chat" />AI 面试官 <small>对话示例</small></h3>

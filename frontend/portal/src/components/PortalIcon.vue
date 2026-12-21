@@ -23,6 +23,13 @@ const paths = {
   check: 'm5 12 4 4L19 6',
   chart: 'M4 19v-7m8 7V4m8 15V9',
   layers: 'm12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5',
+  download: 'M12 3v12m0 0-4-4m4 4 4-4M4 19h16',
+  history: 'M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v5l3 2',
+  refresh: 'M20 11a8 8 0 1 0-2 5.3M20 4v7h-7',
+  mic: 'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Zm-7 9a7 7 0 0 0 14 0m-7 7v3',
+  volume: 'M11 5 6 9H3v6h3l5 4V5Zm4 4a4 4 0 0 1 0 6m2.8-8.8a8 8 0 0 1 0 11.6',
+  mute: 'M11 5 6 9H3v6h3l5 4V5Zm6 5 5 5m0-5-5 5',
+  send: 'm22 2-7 20-4-9-9-4 20-7Z',
 }
 defineProps<{ name: keyof typeof paths }>()
 </script>

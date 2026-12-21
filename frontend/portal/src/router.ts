@@ -8,10 +8,8 @@ import ResetView from './views/ResetView.vue'
 import ModuleView from './ModuleView.vue'
 
 const placeholders = [
-  ...footerGroups.flatMap(group => group.links).filter(item => !['/routes', '/questions', '/practice'].includes(item.to)),
-  ...accountLinks.filter(item => !['/profile', '/mistakes'].includes(item.to)),
-  { to: '/interview/config', label: '面试配置' },
-  { to: '/interview/report', label: '面试报告' },
+  ...footerGroups.flatMap(group => group.links).filter(item => !['/routes', '/questions', '/practice', '/interview'].includes(item.to)),
+  ...accountLinks.filter(item => !['/profile', '/mistakes', '/interview/history'].includes(item.to)),
   { to: '/forgot-password', label: '找回密码' },
 ]
 
@@ -19,13 +17,17 @@ export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', alias: '/home', component: HomeView, meta: { title: '首页' } },
-    { path: '/login', component: LoginView, meta: { standalone: true, title: '学员登录' } },
-    { path: '/register', component: LoginView, props: { registering: true }, meta: { standalone: true, title: '学员注册' } },
+    { path: '/login', component: LoginView, meta: { standalone: true, guestOnly: true, title: '学员登录' } },
+    { path: '/register', component: LoginView, props: { registering: true }, meta: { standalone: true, guestOnly: true, title: '学员注册' } },
     { path: '/reset-password', component: ResetView, meta: { standalone: true, title: '设置新密码' } },
     { path: '/routes', component: () => import('./views/LearningView.vue'), meta: { title: '学习路线' } },
     { path: '/questions', component: () => import('./views/QuestionsView.vue'), meta: { title: '题库' } },
     { path: '/practice', component: () => import('./views/PracticeView.vue'), meta: { title: '刷题练习' } },
     { path: '/mistakes', component: () => import('./views/MistakesView.vue'), meta: { title: '我的错题' } },
+    { path: '/interview', alias: '/interview/config', component: () => import('./views/InterviewConfigView.vue'), meta: { title: 'AI 面试' } },
+    { path: '/interview/session/:sessionId', component: () => import('./views/InterviewSessionView.vue'), meta: { standalone: true, title: 'AI 模拟面试' } },
+    { path: '/interview/report/:sessionId', component: () => import('./views/InterviewReportView.vue'), meta: { title: '面试报告' } },
+    { path: '/interview/history', component: () => import('./views/InterviewHistoryView.vue'), meta: { title: '面试记录' } },
     { path: '/profile', component: ProfileView, meta: { title: '个人中心' } },
     ...placeholders.map(({ to, label }) => ({
       path: to, component: ModuleView, meta: { title: label },
@@ -41,6 +43,8 @@ export const router = createRouter({
 
 export const profileLogin = { path: '/login', query: { redirect: '/profile' } }
 
+const authRequiredPrefixes = ['/interview/session/', '/interview/report/', '/interview/history']
+
 router.beforeEach(async to => {
   const account = useAccount()
   await account.refresh()
@@ -51,6 +55,9 @@ router.beforeEach(async to => {
     return
   }
   if (to.path === '/profile' && !account.student) return profileLogin
-  if (to.meta.standalone && account.student) return '/'
+  if (authRequiredPrefixes.some(prefix => to.path.startsWith(prefix)) && !account.student) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
+  if (to.meta.guestOnly && account.student) return '/'
   if (to.path === '/reset-password') return '/login'
 })

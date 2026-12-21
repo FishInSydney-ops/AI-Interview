@@ -2,7 +2,12 @@
 
 from sqlalchemy import func, select
 
-from app.infrastructure.models import course, practice_answer, practice_session
+from app.infrastructure.models import (
+    course,
+    interview_session,
+    practice_answer,
+    practice_session,
+)
 from app.infrastructure.models import student_episode_completion as completion
 
 
@@ -12,6 +17,7 @@ def learning_statistics(db, student_ids):
     sessions = practice_session.c
     answers = practice_answer.c
     episodes = completion.c
+    interviews = interview_session.c
     stats = {
         key: dict(
             answered_count=0,
@@ -20,7 +26,7 @@ def learning_statistics(db, student_ids):
             completed_practice_count=0,
             learning_days=0,
             completed_courses=0,
-            interview_count=None,
+            interview_count=0,
         )
         for key in student_ids
     }
@@ -64,4 +70,12 @@ def learning_statistics(db, student_ids):
     courses = select(completed.c.student_id, func.count()).group_by(completed.c.student_id)
     for key, total in db.execute(courses):
         stats[key]["completed_courses"] = total
+
+    completed_interviews = (
+        select(interviews.student_id, func.count())
+        .where(interviews.student_id.in_(student_ids), interviews.status == "completed")
+        .group_by(interviews.student_id)
+    )
+    for key, total in db.execute(completed_interviews):
+        stats[key]["interview_count"] = int(total)
     return stats

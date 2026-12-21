@@ -134,7 +134,7 @@ def test_students_statistics_and_filters(api):  # noqa: F811
         completed_practice_count=3,
         learning_days=2,
         completed_courses=1,
-        interview_count=None,
+        interview_count=0,
     )
     with engine.begin() as db:
         db.execute(

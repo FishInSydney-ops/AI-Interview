@@ -73,6 +73,12 @@ async function test() {
         await ready()
         continue
       }
+      if (href.startsWith('/interview')) {
+        await get('.iv-page h1').waitFor()
+        await get('.iv-banner nav a').click()
+        await ready()
+        continue
+      }
       if (href === '/profile') {
         await get('#student-username').waitFor()
         assert.equal(new URL(page.url()).searchParams.get('redirect'), '/profile')

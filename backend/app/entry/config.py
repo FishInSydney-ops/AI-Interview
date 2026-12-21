@@ -50,6 +50,8 @@ class Settings(BaseSettings):
         "模型评估",
         "AIGC工程化",
     ]
+    interview_daily_quota: int = 3
+    interview_answer_timeout_seconds: int = 300
     llm_base_url: str = ""
     llm_api_key: SecretStr = SecretStr("")
     llm_model: str = ""

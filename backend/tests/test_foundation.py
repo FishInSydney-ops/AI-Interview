@@ -86,7 +86,7 @@ def test_error_contract_and_no_secret_leaks(client):
 
 
 def test_schema_has_logical_references_only_and_compiles_for_mysql():
-    assert len(Base.metadata.tables) == 31
+    assert len(Base.metadata.tables) == 34
     for table in Base.metadata.tables.values():
         assert not table.foreign_keys
         assert "AUTO_INCREMENT" in str(CreateTable(table).compile(dialect=mysql.dialect()))
