@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElDialog, ElMessage, ElMessageBox } from 'element-plus'
 import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/message/style/css'
@@ -9,6 +10,8 @@ import RouteCoursesDrawer from '../components/RouteCoursesDrawer.vue'
 import { useAdminAuth } from '../stores/auth'
 
 const auth = useAdminAuth()
+const currentRoute = useRoute()
+const router = useRouter()
 const can = (action: string) => Boolean(auth.session?.is_super || auth.session?.permissions.includes('route:' + action))
 const rows = ref<RouteSummary[]>([])
 const subjects = ref<SubjectOption[]>([])
@@ -156,10 +159,15 @@ async function changeRoute(route: RouteSummary, action: 'toggle' | 'remove' | 'r
   }
 }
 
-onMounted(() => {
-  if (can('view')) {
-    void load()
-    void loadSubjects()
+onMounted(async () => {
+  if (!can('view')) return
+  void load()
+  await loadSubjects()
+  if (currentRoute.query.action === 'create') {
+    if (can('create') && !deleted.value && subjects.value.length > 0) {
+      openForm()
+    }
+    void router.replace({ path: '/routes' })
   }
 })
 </script>

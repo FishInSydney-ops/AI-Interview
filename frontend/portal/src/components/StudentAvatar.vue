@@ -15,6 +15,6 @@ const failed = ref<number | null>(null)
 </template>
 
 <style scoped>
-.student-avatar { display: inline-grid; place-items: center; width: 2.4em; height: 2.4em; flex: none; overflow: hidden; border-radius: 50%; background: linear-gradient(130deg, #4284fa, #8751dc); color: white; font-weight: 650; }
+.student-avatar { display: inline-grid; place-items: center; width: 2.3em; height: 2.3em; flex: none; overflow: hidden; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 600; }
 img { width: 100%; height: 100%; object-fit: cover; }
 </style>

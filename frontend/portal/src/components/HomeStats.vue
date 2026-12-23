@@ -44,17 +44,35 @@ onUnmounted(stop)
 </template>
 
 <style scoped>
-dl { display: flex; margin: 40px 0 0; width: min(100%, 498px); }
-dl div { display: flex; flex-direction: column-reverse; position: relative; flex: 1; align-items: center; }
-dl div:first-child { flex: .76; padding-right: 7%; }
-dl div + div::before { content: ''; height: 55%; width: 1px; background: #ffffff4d; position: absolute; left: 0; top: 26%; }
-dt { font-size: 14px; color: #f0f1ff; }
-dd { font: 650 32px/1.25 -apple-system, 'Segoe UI', sans-serif; margin: 0 0 4px; font-variant-numeric: tabular-nums; }
+dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 28px 0 0;
+  width: min(100%, 540px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+dl div {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 12px 14px;
+  min-width: 0;
+}
+dl div + div { border-left: 1px solid var(--line-soft); }
+dt { font-size: 12px; color: var(--muted); white-space: nowrap; }
+dd {
+  font: 700 24px/1.2 ui-monospace, SFMono-Regular, Menlo, 'Segoe UI', sans-serif;
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
 .sr-only { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 @media(max-width: 820px) {
-  dl { margin: 26px auto 0; }
-  dl div:first-child { padding-right: 0; flex: 1; }
-  dd { font-size: 25px; }
-  dt { font-size: 12px; }
+  dl { margin-top: 22px; width: 100%; }
+  dl div { padding: 10px 8px; }
+  dd { font-size: 20px; }
+  dt { font-size: 11px; }
 }
 </style>

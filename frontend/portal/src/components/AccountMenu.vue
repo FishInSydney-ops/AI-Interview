@@ -69,20 +69,21 @@ async function signOut() {
 </template>
 
 <style scoped>
-.student-menu { position: relative; font-size: 14px; }
-.trigger, #account-panel > * { display: flex; align-items: center; gap: 9px; }
-.trigger { font-weight: 600; }
+.student-menu { position: relative; font-size: 13px; }
+.trigger, #account-panel > * { display: flex; align-items: center; gap: 8px; }
+.trigger { font-weight: 600; padding: 3px 6px; border-radius: var(--radius); }
+.trigger:hover { background: var(--surface-subtle); }
 .nickname { max-width: 6em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .trigger svg { transform: rotate(90deg); color: var(--muted); }
-#account-panel { position: absolute; right: 0; top: calc(100% + 12px); background: white; width: 166px; border: 1px solid var(--line); box-shadow: 0 14px 42px #25265920; padding: 6px; border-radius: 14px; }
-#account-panel > * { padding: 12px; width: 100%; border-radius: 9px; }
-#account-panel > *:hover { background: #f4f4ff; color: var(--accent); }
-#account-panel svg { font-size: 18px; }
-dialog { width: min(380px, 90vw); padding: 26px; border: none; border-radius: 18px; color: var(--ink); }
-dialog::backdrop { background: #11153766; }
-h2 { font-size: 19px; margin: 0; }
-p { color: var(--muted); }
-[role=alert] { color: #b94242; }
-.actions { margin-top: 24px; display: flex; justify-content: flex-end; gap: 8px; }
+#account-panel { position: absolute; right: 0; top: calc(100% + 8px); background: var(--surface); width: 164px; border: 1px solid var(--line); box-shadow: 0 8px 20px #0f172a14; padding: 4px; border-radius: var(--radius); }
+#account-panel > * { padding: 10px 12px; width: 100%; border-radius: var(--radius-sm); font-size: 13px; color: var(--ink); }
+#account-panel > *:hover { background: var(--accent-soft); color: var(--accent); }
+#account-panel svg { font-size: 16px; }
+dialog { width: min(380px, 90vw); padding: 24px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); box-shadow: 0 12px 32px #0f172a24; }
+dialog::backdrop { background: #0f172a70; }
+h2 { font-size: 18px; margin: 0; }
+p { color: var(--muted); font-size: 14px; }
+[role=alert] { color: var(--danger); }
+.actions { margin-top: 22px; display: flex; justify-content: flex-end; gap: 8px; }
 @media(max-width: 1050px) { .nickname { display: none; } }
 </style>

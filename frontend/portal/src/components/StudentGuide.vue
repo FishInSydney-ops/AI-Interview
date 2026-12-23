@@ -28,14 +28,17 @@ defineExpose({ open: () => guide.value?.showModal() })
 </template>
 
 <style scoped>
-dialog { width: min(430px, 93%); border: 0; border-radius: 24px; padding: 36px 30px 24px; color: var(--ink); }
-dialog::backdrop { background: #18183973; backdrop-filter: blur(4px); }
-.close { position: absolute; right: 12px; top: 12px; padding: 6px; font-size: 21px; }
-h2 { font-size: 23px; text-align: center; overflow-wrap: anywhere; margin: 0; }
-ol { display: grid; gap: 24px; margin: 30px 0; padding: 0; }
-li { display: flex; gap: 16px; align-items: center; }
-li svg { padding: 11px; background: #f1efff; color: var(--accent); width: 46px; height: 46px; border-radius: 14px; flex: none; }
-p { font-size: 14px; margin: 4px 0 0; color: var(--muted); }
+dialog { width: min(440px, 93%); border: 1px solid var(--line); border-radius: var(--radius); padding: 30px 26px 22px; color: var(--ink); box-shadow: 0 14px 36px #0f172a26; }
+dialog::backdrop { background: #0f172a70; }
+.close { position: absolute; right: 10px; top: 10px; padding: 6px; font-size: 19px; color: var(--muted); border-radius: var(--radius-sm); }
+.close:hover { background: var(--surface-subtle); color: var(--ink); }
+h2 { font-size: 20px; text-align: left; overflow-wrap: anywhere; margin: 0; padding-bottom: 14px; border-bottom: 1px solid var(--line-soft); }
+ol { display: grid; gap: 16px; margin: 22px 0; padding: 0; list-style: none; }
+li { display: flex; gap: 14px; align-items: flex-start; padding: 12px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface-subtle); }
+li svg { padding: 9px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); width: 38px; height: 38px; border-radius: var(--radius); flex: none; }
+strong { font-size: 14px; }
+p { font-size: 13px; margin: 4px 0 0; color: var(--muted); line-height: 1.55; }
 .button, .skip-guide { width: 100%; }
-.skip-guide { margin-top: 16px; color: var(--muted); }
+.skip-guide { margin-top: 12px; color: var(--muted); font-size: 13px; padding: 6px; }
+.skip-guide:hover { color: var(--ink); }
 </style>

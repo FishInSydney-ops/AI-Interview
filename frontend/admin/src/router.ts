@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import type { Component } from 'vue'
 import { navigationGroups } from './navigation'
 import AdminLayout from './layouts/AdminLayout.vue'
+import DashboardView from './views/DashboardView.vue'
 import ModuleView from './ModuleView.vue'
 import LoginView from './views/LoginView.vue'
 import StudentsView from './views/StudentsView.vue'
@@ -16,6 +17,7 @@ import { useAdminAuth } from './stores/auth'
 import { adminPinia } from './stores'
 
 const contentViews: Record<string, Component> = {
+  '/': DashboardView,
   '/subjects': SubjectsView,
   '/courses': CoursesView,
   '/routes': RoutesView,

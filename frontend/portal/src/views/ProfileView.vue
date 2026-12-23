@@ -140,49 +140,51 @@ async function save() {
 </template>
 
 <style scoped>
-.profile { background: linear-gradient(170deg, #eff2ff, #f9faff 56%); padding: 44px 0 76px; min-height: 72vh; }
+.profile { background: var(--bg); padding: 32px 0 64px; min-height: 72vh; }
 .wrap { max-width: 1040px; }
-h1 { font-size: 28px; margin: 0 0 24px; }
-h2 { margin: 0; font-size: 21px; }
-.columns { display: grid; align-items: start; grid-template-columns: 28% 1fr; gap: 26px; }
-aside, article { background: white; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 10px 35px #34306f08; min-width: 0; overflow: hidden; }
-.identity { text-align: center; padding: 42px 18px 18px; background: radial-gradient(circle at 15% -35%, #ffffff24 40%, transparent 40.5%), linear-gradient(115deg,#517def,#8355df) top/100% 87px no-repeat; }
-.student-avatar { font-size: 36px; border: 4px solid white; box-shadow: 0 5px 18px #5757aa26; }
-.identity h2 { overflow-wrap: anywhere; margin: 12px 0 8px; }
-.badge { display: inline-block; border-radius: 20px; font-size: 12px; background: #f0edff; color: var(--accent); padding: 3px 12px; }
-p, small { color: var(--muted); font-size: 13px; margin: 12px 0 0; font-weight: 400; }
-nav { margin: 0 16px; border-top: 1px solid var(--line); padding: 16px 0; display: grid; gap: 6px; }
-nav button, .actions, [role=status] { display: flex; align-items: center; gap: 10px; }
-nav button { padding: 14px 16px; font-size: 15px; border-radius: 12px; }
-nav button:hover, nav button[aria-pressed=true] { color: var(--accent); font-weight: 600; background: #f1efff; }
-nav svg { font-size: 18px; }
-nav svg:last-child { margin-left: auto; font-size: 14px; }
-article { padding: 32px 36px; }
-article h2 { padding-bottom: 22px; border-bottom: 1px solid var(--line); }
-.info { margin-top: 26px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 22px; row-gap: 24px; }
+h1 { font-size: 24px; font-weight: 700; margin: 0 0 18px; color: var(--ink); }
+h2 { margin: 0; font-size: 18px; font-weight: 700; color: var(--ink); }
+.columns { display: grid; align-items: start; grid-template-columns: 270px 1fr; gap: 20px; }
+aside, article { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); min-width: 0; overflow: hidden; }
+.identity { text-align: center; padding: 36px 18px 18px; background: var(--ink) top/100% 76px no-repeat; }
+.student-avatar { font-size: 32px; border: 3px solid var(--surface); }
+.identity h2 { overflow-wrap: anywhere; margin: 12px 0 6px; font-size: 17px; }
+.badge { display: inline-block; border-radius: var(--radius-sm); font-size: 11.5px; font-weight: 600; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); padding: 2px 9px; }
+p, small { color: var(--muted); font-size: 12.5px; margin: 10px 0 0; font-weight: 400; }
+nav { margin: 0; border-top: 1px solid var(--line-soft); padding: 8px; display: grid; gap: 2px; }
+nav button, .actions, [role=status] { display: flex; align-items: center; gap: 8px; }
+nav button { padding: 11px 12px; font-size: 14px; border-radius: var(--radius-sm); border-left: 3px solid transparent; color: var(--muted); }
+nav button:hover { background: var(--surface-subtle); color: var(--ink); }
+nav button[aria-pressed=true] { color: var(--accent); font-weight: 600; background: var(--accent-soft); border-left-color: var(--accent); }
+nav svg { font-size: 17px; }
+nav svg:last-child { margin-left: auto; font-size: 13px; }
+article { padding: 24px 28px; }
+article h2 { padding-bottom: 14px; border-bottom: 1px solid var(--line-soft); }
+.info { margin-top: 22px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; row-gap: 18px; }
 .info :is(p, .actions) { grid-column: 1 / -1; margin: 0; }
-.info p:not([role]) { margin-top: -12px; }
-.info label { font-size: 14px; }
-small { margin-left: 6px; font-size: 12px; }
-input[readonly] { background: #f2f4f9; color: var(--muted); }
-.actions { gap: 20px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 24px; font-size: 14px; }
-button:disabled { opacity: .55; cursor: default; transform: none; box-shadow: none; }
-[role=status] { color: #087c69; gap: 4px; }
-.password-form { margin-top: 22px; max-width: 400px; }
+.info p:not([role]) { margin-top: -8px; }
+.info label { font-size: 13px; }
+small { margin-left: 6px; font-size: 12px; color: var(--subtle); }
+input[readonly] { background: var(--surface-subtle); color: var(--muted); }
+.actions { gap: 14px; flex-wrap: wrap; border-top: 1px solid var(--line-soft); padding-top: 18px; font-size: 13.5px; }
+button:disabled { opacity: .5; cursor: default; }
+[role=status] { color: var(--success); gap: 4px; font-weight: 500; }
+.password-form { margin-top: 20px; max-width: 400px; }
 @media(max-width: 850px) {
-  .profile { padding: 24px 0 40px; }
-  .columns { grid-template-columns: 1fr; gap: 16px; }
-  .identity { display: flex; align-items: center; gap: 12px; text-align: left; padding: 18px; background: linear-gradient(115deg,#517def,#8355df); color: white; }
-  .identity h2 { font-size: 18px; margin: 0; }
+  .profile { padding: 20px 0 36px; }
+  .columns { grid-template-columns: 1fr; gap: 14px; }
+  .identity { display: flex; align-items: center; gap: 12px; text-align: left; padding: 16px; background: var(--ink); color: #fff; }
+  .identity h2 { font-size: 17px; margin: 0; color: #fff; }
   .identity p, nav svg:last-child { display: none; }
-  .student-avatar { font-size: 23px; border-width: 2px; }
-  nav { grid-template-columns: 1fr 1fr; padding: 8px 0; margin: 0 8px; border: none; }
-  nav button { justify-content: center; font-size: 14px; padding: 12px 4px; }
-  article { padding: 22px; }
-  h1 { margin-bottom: 16px; font-size: 24px; }
+  .student-avatar { font-size: 22px; border-width: 2px; }
+  nav { grid-template-columns: 1fr 1fr; padding: 6px; }
+  nav button { justify-content: center; font-size: 13.5px; padding: 10px 4px; border-left: none; border-bottom: 2px solid transparent; }
+  nav button[aria-pressed=true] { border-left: none; border-bottom-color: var(--accent); }
+  article { padding: 18px; }
+  h1 { margin-bottom: 14px; font-size: 22px; }
 }
 @media(max-width: 570px) {
-  .info { grid-template-columns: 1fr; row-gap: 20px; }
-  .actions { gap: 12px; }
+  .info { grid-template-columns: 1fr; row-gap: 16px; }
+  .actions { gap: 10px; }
 }
 </style>

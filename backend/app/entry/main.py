@@ -16,6 +16,7 @@ from app.infrastructure.connections import Connections
 from app.modules.admin_auth.router import router as admin_auth_router
 from app.modules.admin_auth.service import AdminAuthService
 from app.modules.courses.router import router as courses_router
+from app.modules.dashboard.router import router as dashboard_router
 from app.modules.interviews.router import router as interviews_router
 from app.modules.portal.auth import router as portal_auth_router
 from app.modules.portal.home import router as portal_home_router
@@ -181,6 +182,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(courses_router)
+    app.include_router(dashboard_router)
     app.include_router(interviews_router)
     app.include_router(questions_router)
     app.include_router(routes_router)

@@ -263,7 +263,7 @@ async function abandonActive() {
               :disabled="dir.question_count === 0"
               @click="selectedSubjectId = dir.id"
             >
-              <span class="iv-dir-icon" :style="{ background: dir.theme_color || '#6252d9' }">
+              <span class="iv-dir-icon" :style="{ background: dir.theme_color || '#0f4c81' }">
                 {{ directionBadgeText(dir.name, dir.icon) }}
               </span>
               <span class="iv-dir-name">{{ dir.name }}</span>

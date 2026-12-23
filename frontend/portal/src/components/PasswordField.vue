@@ -39,11 +39,11 @@ const strength = computed(() => {
 </template>
 
 <style scoped>
-.strength { display: grid; grid-template-columns: repeat(3, 1fr) auto; align-items: center; gap: 5px; margin-top: 9px; font-size: 12px; color: var(--muted); }
-.strength [aria-hidden] { height: 5px; background: #e8ebf4; border-radius: 4px; }
+.strength { display: grid; grid-template-columns: repeat(3, 1fr) auto; align-items: center; gap: 5px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.strength [aria-hidden] { height: 4px; background: var(--line-soft); border-radius: var(--radius-sm); }
 .strength .filled { background: currentColor; }
-.strength span:last-child { margin-left: 5px; }
-.strength[data-level="1"] { color: #bd4148; }
-.strength[data-level="2"] { color: #a35c06; }
-.strength[data-level="3"] { color: #087c69; }
+.strength span:last-child { margin-left: 5px; font-variant-numeric: tabular-nums; }
+.strength[data-level="1"] { color: var(--danger); }
+.strength[data-level="2"] { color: var(--warn); }
+.strength[data-level="3"] { color: var(--success); }
 </style>

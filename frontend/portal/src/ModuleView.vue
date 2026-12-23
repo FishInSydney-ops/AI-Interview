@@ -23,8 +23,19 @@ const title = computed(() => {
 </template>
 
 <style scoped>
-.placeholder { min-height: 54vh; display: grid; place-items: center; align-content: center; gap: 16px; padding: 64px 0; }
-.placeholder > svg { font-size: 46px; color: var(--accent); }
-.placeholder h1 { font-size: 30px; margin: 0; }
-.placeholder p { color: var(--muted); margin: 0 0 10px; }
+.placeholder {
+  min-height: 46vh;
+  margin-block: 48px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  padding: 56px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.placeholder > svg { font-size: 38px; color: var(--accent); }
+.placeholder h1 { font-size: 24px; margin: 0; color: var(--ink); }
+.placeholder p { color: var(--muted); margin: 0 0 8px; font-size: 14px; }
 </style>
