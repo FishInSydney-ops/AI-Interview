@@ -1,0 +1,23 @@
+FROM python:3.13-slim
+
+ARG PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    UV_LINK_MODE=copy \
+    UV_DEFAULT_INDEX=${PIP_INDEX_URL}
+
+WORKDIR /app
+
+RUN pip install --no-cache-dir -i ${PIP_INDEX_URL} uv
+
+COPY backend/pyproject.toml backend/uv.lock ./
+RUN uv sync --frozen --no-dev
+
+COPY backend/alembic.ini ./
+COPY backend/migrations ./migrations
+COPY backend/app ./app
+
+EXPOSE 8000
+
+CMD ["/app/.venv/bin/uvicorn", "app.entry.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers", "--forwarded-allow-ips=*"]

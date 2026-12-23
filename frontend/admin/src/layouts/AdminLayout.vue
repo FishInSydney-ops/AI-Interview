@@ -18,6 +18,7 @@ const visibleGroups = computed(() => navigationGroups.map(group => ({...group, i
 const router = useRouter()
 const auth = useAdminAuth()
 const loggingOut = ref(false)
+const portalUrl = import.meta.env.VITE_PORTAL_URL || 'http://127.0.0.1:5173/'
 
 async function handleLogout() {
   if (loggingOut.value) return
@@ -152,7 +153,7 @@ onBeforeUnmount(() => {
             </button>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item><a class="admin-portal-link" href="http://127.0.0.1:5173/"><AdminIcon name="home" />返回前台</a></el-dropdown-item>
+                <el-dropdown-item><a class="admin-portal-link" :href="portalUrl"><AdminIcon name="home" />返回前台</a></el-dropdown-item>
                 <el-dropdown-item divided :disabled="loggingOut" @click="handleLogout"><span class="admin-dropdown-action"><AdminIcon name="logout" />{{ loggingOut ? '正在退出…' : '退出登录' }}</span></el-dropdown-item>
               </el-dropdown-menu>
             </template>

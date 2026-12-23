@@ -15,6 +15,7 @@ const visible = ref(false)
 const pending = ref(false)
 const error = ref(route.query.reason === 'unavailable' ? '暂时无法连接后台服务，请稍后重试。' : '')
 const help = ref(false)
+const portalUrl = import.meta.env.VITE_PORTAL_URL || 'http://127.0.0.1:5173/'
 
 async function submit() {
   if (pending.value) return
@@ -41,7 +42,7 @@ async function submit() {
 </script>
 
 <template>
-  <AuthLayout audience="管理后台" title="管理员登录" description="欢迎回来，请登录以管理学习内容。" back-href="http://127.0.0.1:5173/">
+  <AuthLayout audience="管理后台" title="管理员登录" description="欢迎回来，请登录以管理学习内容。" :back-href="portalUrl">
     <form class="ys-login-form" @submit.prevent="submit">
       <p v-if="error" class="ys-login-error" role="alert">{{ error }}</p>
       <div class="ys-login-field"><label for="admin-username">管理员账号</label><input id="admin-username" v-model="username" class="ys-login-input" type="text" placeholder="请输入管理员账号" autocomplete="username" maxlength="64" required :disabled="pending" /></div>
@@ -50,6 +51,6 @@ async function submit() {
       <p v-if="help" class="ys-login-error ys-login-info" role="status">请联系系统维护人员处理管理员账号，切勿向他人提供密码。</p>
       <button class="ys-login-submit" type="submit" :disabled="pending" :aria-busy="pending">{{ pending ? '正在登录…' : '登 录' }}</button>
     </form>
-    <p class="ys-login-bottom">管理员账号与学员账号独立<br><a href="http://127.0.0.1:5173/">返回学员首页 →</a></p>
+    <p class="ys-login-bottom">管理员账号与学员账号独立<br><a :href="portalUrl">返回学员首页 →</a></p>
   </AuthLayout>
 </template>
