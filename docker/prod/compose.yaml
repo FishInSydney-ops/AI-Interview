@@ -47,7 +47,10 @@ services:
       - yunshu-net
 
   minio:
-    image: ${MINIO_IMAGE:-minio/minio:RELEASE.2025-04-22T22-12-26Z}
+    image: ${MINIO_IMAGE:-yunshu-prod-minio:RELEASE.2025-10-15T17-29-55Z}
+    build:
+      context: .
+      dockerfile: Dockerfile.minio
     restart: unless-stopped
     mem_limit: 256m
     command: server /data --console-address ":9001"
@@ -57,12 +60,6 @@ services:
       TZ: Asia/Shanghai
     volumes:
       - minio_data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/minio/health/live || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 6
-      start_period: 15s
     logging: *default-logging
     networks:
       - yunshu-net

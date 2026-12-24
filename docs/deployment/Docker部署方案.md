@@ -39,7 +39,7 @@ flowchart LR
 | `web` | `node:22-alpine` 多阶段构建 → `nginx:1.27-alpine` | `64m` | Gzip、强缓存、SPA 回退、`client_max_body_size 25m`、`proxy_read_timeout 300s` |
 | `api` | `python:3.13-slim` + `uv`（按 `uv.lock` 锁定） | `512m` | `--workers 1 --proxy-headers --forwarded-allow-ips=*`（兼容内存预览态与单机内存） |
 | `mysql` | `mysql:8.4` | `512m` | `innodb_buffer_pool_size=256M`、`performance_schema=OFF`、`max_connections=50`、`utf8mb4` |
-| `minio` | `minio/minio` 预编译镜像 | `256m` | 私有桶 `yszx-files`，不对外暴露 9000/9001 |
+| `minio` | `debian:bookworm-slim` + 预编译 MinIO 二进制（见 §8） | `256m` | 私有桶 `yszx-files`，不对外暴露 9000/9001 |
 | `redis` | `redis:7.4-alpine` | `96m` | `--maxmemory 64mb --maxmemory-policy allkeys-lru --appendonly yes` |
 
 > 容器内存上限合计 `1440m`，预留约 560 MiB 给操作系统与 Docker Daemon；4 GiB Swap 兜底镜像构建、Excel/PDF 导入及 Argon2id 哈希峰值。
@@ -96,7 +96,8 @@ docker/prod/
 1. 通过 `git clone`（或 `rsync` 排除 `.git`、`Notes.md`、`node_modules`、`.venv`、`.env`、`backend/.backups`、`文档数据`、`prototype`）将项目同步到 `/opt/yunshu`。
 2. 基于 `docker/prod/.env.example` 创建 `/opt/yunshu/docker/prod/.env`（权限 `600`），生成全新的强随机 MySQL / MinIO / `PRESENTATION_TOKEN_SECRET` 密码，并配置 `LLM_*`（DeepSeek）。
 
-### 5.3 启动基础服务与数据迁移（方案 A）
+### 5.3 准备 MinIO 镜像、启动基础服务与数据迁移（方案 A）
+0. MinIO 镜像须先准备好预编译二进制 `docker/prod/minio-bin/minio`（该目录不入版本库），做法见 §8。
 1. 在本机导出 MySQL `yunshu` 全量数据（`mysqldump --single-transaction --routines --triggers --hex-blob --no-tablespaces --set-gtid-purged=OFF`）并压缩上传至 ECS。
 2. 如本机 MinIO `yszx-files` 桶存在业务文件（如平台 Logo/头像），一并打包上传。
 3. 在 ECS 启动基础服务：
@@ -121,7 +122,7 @@ docker/prod/
 
 ---
 
-## 6. 验收清单
+## 6. 验收清单（2026-12-24 已全部通过）
 
 - `GET http://47.120.50.34/api/v1/health` 返回 `200`，状态为 `ok`
 - `GET http://47.120.50.34/api/v1/ready` 返回 `200`，`mysql`/`redis`/`minio` 全为 `ok`
@@ -159,6 +160,34 @@ docker compose -f /opt/yunshu/docker/prod/compose.yaml logs -f --tail=100 web
 docker stats --no-stream
 free -h
 ```
+
+---
+
+## 8. 部署经验与已知限制
+
+### 8.1 ECS 位于中国大陆，访问境外资源受限
+华南 2（河源）机房访问 Docker Hub、GitHub、PyPI/npm 官方源很慢或不通，与使用者所在地网络无关。因此：
+- `docker/daemon.json` 配置了国内镜像加速（`docker.m.daocloud.io`、`docker.1ms.run`、`docker.xuanyuan.me`）。
+- `Dockerfile.api` 使用阿里云 PyPI 镜像；`Dockerfile.web` 使用 npmmirror；代码用 `rsync` 从本机同步，不依赖 `git clone`。
+- 本机（海外）向 ECS 上传大文件速度波动很大（5 KB/s ~ 10 MB/s），请使用 `rsync --partial --inplace` 断点续传。
+
+### 8.2 MinIO 镜像来源
+MinIO 已停止发布社区版镜像，Docker Hub / Quay 及各国内镜像站均无法拉取 `minio/minio`；ECS 仅 1.6 GiB 内存，从源码编译会严重 Swap 抖动（实测 1 小时以上仍未完成）。采用方案：
+1. 在内存充足的机器上交叉编译 linux/amd64 静态二进制（本机 Mac 约 1.5 分钟）：
+   ```bash
+   docker run --rm --platform linux/arm64 -e GOOS=linux -e GOARCH=amd64 -e CGO_ENABLED=0 \
+     -v "$PWD/minio-bin":/out golang:1.24.8-bookworm sh -c \
+     'go install -trimpath -ldflags="-s -w" github.com/minio/minio@RELEASE.2025-10-15T17-29-55Z && cp /go/bin/linux_amd64/minio /out/minio'
+   ```
+   （本机若为 x86 则去掉 `--platform linux/arm64`。）
+2. 压缩后上传到 ECS `/opt/yunshu/docker/prod/minio-bin/minio`，再执行 `docker compose -f docker/prod/compose.yaml build minio`。
+3. 保留 `Dockerfile.minio.source`（源码编译版），仅供内存充足的服务器使用。
+
+### 8.3 其他注意事项
+- `.dockerignore` 不能写含中文的路径（Docker 24 BuildKit 会报 `exclude-patterns ... non-printable ASCII`）；`文档数据/` 目录靠 `rsync --exclude` 在同步时排除。
+- macOS `tar` 打包的文件会带 `._*` 文件，导入 MinIO 前须过滤。
+- 在 `ssh host 'pkill -f "go install"'` 这类命令里，匹配串会命中远端 shell 自己的命令行导致连接被杀（退出码 255），应写成 `pkill -f "[g]o install"`。
+- 生产环境 `APP_ENV=production` 会关闭 `/api/docs`，需要查看接口文档时请在本机开发环境使用。
 
 ### 后续升级 HTTPS（接入备案域名时）
 1. 将域名 A 记录解析至 `47.120.50.34`。
