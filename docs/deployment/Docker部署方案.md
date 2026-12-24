@@ -9,9 +9,9 @@
 
 | 项目 | 当前配置 | 部署约束与应对 |
 |---|---|---|
-| 实例规格 | `ecs.e-c1m1.large`（2 vCPU / 2 GiB RAM） | 物理内存紧张，须开启 **4 GiB Swap**（`vm.swappiness=20`）并为各容器设置 `mem_limit` |
+| 实例规格 | `ecs.e-c1m1.large`（2 vCPU / 2 GiB RAM，实际可用约 1.6 GiB） | 已确认维持 2C2G 不升配；稳态总内存约 500 MiB、可用 >1.1 GiB，开启 **4 GiB Swap**（`vm.swappiness=20`）兜底并为各容器设置 `mem_limit` |
 | 操作系统 | Alibaba Cloud Linux 4 LTS 64 位 | 已预装 Docker 社区版；按需配置镜像加速源与日志轮转 |
-| 公网 / 私网 IP | `47.120.50.34` / `172.29.153.95` | 仅对外放行 `22`（SSH）、`80`（HTTP）、`443`（预留 HTTPS），不暴露 `3306`/`6379`/`9000`/`8000` |
+| 公网 / 私网 IP | `47.120.50.34` / `172.29.153.95` | 安全组已放行 `22 / 80 / 443`，另开放 `8081 / 8443` 作为后续预留端口（当前宿主机仅监听 `22` 与 `80`，`8081 / 8443` 暂无服务监听）；`3306 / 6379 / 9000 / 9001 / 8000` 不对公网暴露 |
 | 公网带宽 | 2 Mbps 固定带宽 | Nginx 开启 Gzip 压缩 + `/assets/` 1 年强缓存，降低首屏传输体积 |
 | 系统盘 | 40 GiB ESSD Entry | Docker 容器日志限制 `10m × 3` 轮转，数据库备份仅保留最近 7 天 |
 | 到期时间 | `2026-12-31 02:59:59` | 提醒：实例到期前及时续费或做好异地备份 |
@@ -65,7 +65,7 @@ flowchart LR
 5. **凭据与敏感文件隔离**：
    - 真实环境变量仅保存在服务器 `/opt/yunshu/docker/prod/.env`（权限 `600`），不入版本库、不打包进镜像。
    - 固定 `PRESENTATION_TOKEN_SECRET`，避免容器重启后进行中的刷题令牌失效。
-   - `.dockerignore` 排除 `Notes.md`、`.env`、`backend/.backups`、`文档数据/` 等敏感或无关目录。
+   - `.dockerignore` 排除 `Notes.md`、`.env`、`backend/.backups` 等（含中文路径的 `文档数据/` 目录在 `rsync` 同步时排除，避免触发 Docker 24 BuildKit 非 ASCII 报错，见 §8.3）。
 
 ---
 
@@ -73,13 +73,16 @@ flowchart LR
 
 ```text
 docker/prod/
-├── compose.yaml       # 5 个核心服务编排、健康检查、内存限制、日志轮转
-├── Dockerfile.api     # 后端 Python 3.13 + uv 镜像
-├── Dockerfile.web     # 双前端多阶段构建 + Nginx 运行镜像
-├── nginx.conf         # /、/admin/、/api/ 统一反向代理与 Gzip/缓存规则
-├── mysql.cnf          # 2C2G 专用 MySQL 8.4 参数调优
-├── backup-db.sh       # 每日 mysqldump 压缩备份并清理 7 天前旧备份
-└── .env.example       # 生产环境变量模板
+├── compose.yaml            # 5 个核心服务编排、健康检查、内存限制、日志轮转
+├── Dockerfile.api          # 后端 Python 3.13 + uv 镜像
+├── Dockerfile.web          # 双前端多阶段构建 + Nginx 运行镜像
+├── Dockerfile.minio        # MinIO 镜像（使用预编译二进制）
+├── Dockerfile.minio.source # MinIO 源码编译版（备用，需大内存环境）
+├── minio-bin/              # 预编译 MinIO 二进制目录（仅存 ECS 本地，不入版本库）
+├── nginx.conf              # /、/admin/、/api/ 统一反向代理与 Gzip/缓存规则
+├── mysql.cnf               # 2C2G 专用 MySQL 8.4 参数调优
+├── backup-db.sh            # 每日 mysqldump 压缩备份并清理 7 天前旧备份
+└── .env.example            # 生产环境变量模板
 ```
 
 ---
@@ -122,15 +125,18 @@ docker/prod/
 
 ---
 
-## 6. 验收清单（2026-12-24 已全部通过）
+## 6. 验收清单（2026-12-24 服务端与接口验收已通过）
 
-- `GET http://47.120.50.34/api/v1/health` 返回 `200`，状态为 `ok`
-- `GET http://47.120.50.34/api/v1/ready` 返回 `200`，`mysql`/`redis`/`minio` 全为 `ok`
-- `GET http://47.120.50.34/api/docs` 返回 `404`（生产文档已关闭）
-- 学员端 `/`、`/routes` 与管理端 `/admin/`、`/admin/login` 均返回 `200`，且开启 Gzip
-- 浏览器验证：学员端公开数据正常、登录/刷题/AI 面试可用；管理端登录、看板与「返回前台」跳转正常
-- `docker compose -f docker/prod/compose.yaml ps` 全部服务 `healthy`
-- `docker stats --no-stream` 与 `free -h` 内存健康、无 OOM/反复重启
+- [x] `GET http://47.120.50.34/api/v1/health` 返回 `200`，状态为 `ok`
+- [x] `GET http://47.120.50.34/api/v1/ready` 返回 `200`，`mysql` / `redis` / `minio` 全为 `ok`
+- [x] `GET http://47.120.50.34/api/docs` 返回 `404`（生产文档已关闭）
+- [x] `GET http://47.120.50.34/api/v1/platform/settings`、`files/2`、`files/3` 与 `/api/v1/portal/home` 返回 `200` 及真实业务数据
+- [x] 学员端 `/`、`/routes` 与管理端 `/admin/`、`/admin/login` 均返回 `200`，静态 JS/CSS 已开启 Gzip + 1 年强缓存，且打包产物均不含 `127.0.0.1` 硬编码
+- [x] Origin 白名单校验正常（非法来源 `POST /api/v1/admin/auth/sessions` 返回 `403`，合法来源错误凭据返回 `401`）
+- [x] ECS `api` 容器内实测 DeepSeek API（`https://api.deepseek.com/v1/models`）鉴权成功，`deepseek-flash` 模型可用
+- [x] `docker compose -f docker/prod/compose.yaml ps` 全部 5 个服务正常运行（`api`/`web`/`mysql`/`redis` 均为 `healthy`），0 次重启、0 次 OOM，稳态总内存约 500 MiB、可用 >1.1 GiB
+- [x] 每日 03:30 MySQL 自动备份 cron 已写入并手动试跑通过
+- [ ] 待用户在浏览器中自行登录体验学员端、管理端看板与 AI 面试/判分完整流程（本机 Chrome 未开启远程调试，未代测浏览器 UI）
 
 ---
 
