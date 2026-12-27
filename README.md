@@ -1,85 +1,233 @@
-# 云枢智学
+# PreLoop
 
-Python + FastAPI 单体后端，Vue 3 + TypeScript 学员端和管理端，MySQL 8.4 + SQLAlchemy，Redis 可选缓存，MinIO 对象存储。已实现基础工程、学员端公共布局、首页及公开统计、学员注册、登录、退出、改密、个人信息、学习路线和分集进度、题库中心、刷题练习（含简答题 AI 判分）与我的错题本，以及管理端登录、系统管理、学科阶段、B 站课程库、学习路线、题库管理、面试题库管理和学员管理。AI 模拟面试待开发。
+**English** | [简体中文](README.zh-CN.md)
 
-## 本机启动
+[![Python](https://img.shields.io/badge/Python-3.12--3.13-3776AB?logo=python&logoColor=white)](backend/pyproject.toml)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](backend/app/entry/main.py)
+[![Vue 3](https://img.shields.io/badge/Vue-3.5-4FC08D?logo=vuedotjs&logoColor=white)](frontend/portal/package.json)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](package.json)
+[![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white)](docker/local/compose.yaml)
+[![Redis](https://img.shields.io/badge/Redis-7.4-DC382D?logo=redis&logoColor=white)](docker/local/compose.yaml)
+[![MinIO](https://img.shields.io/badge/MinIO-Object_Storage-C72E49?logo=minio&logoColor=white)](docker/local/compose.yaml)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](docker/prod/compose.yaml)
 
-要求 Docker Desktop 已启动、三个基础服务正常运行，MinIO 已有私有桶 `yszx-files`；Node.js >=22.12、npm、uv 可用。依赖版本固定在 `package-lock.json` 和 `backend/uv.lock`。
+An AI-powered technical interview preparation platform that closes the loop from structured learning routes and practice drills to bank-grounded adaptive mock interviews and diagnostic reports.
 
-在项目根目录执行：
+## What This Does
 
-```bash
-make install
-make configure
-make migrate
-make init-admin
+Technical interview prep is usually scattered across video playlists, static question lists, and generic AI chatbots that invent unrealistic prompts. **PreLoop** unifies the entire preparation cycle into a single full-stack platform with two dedicated Vue 3 web apps backed by a modular FastAPI service:
+
+`Learning Routes -> Question Practice -> Mistake Notebook -> AI Mock Interview -> Diagnostic Report -> Targeted Review`
+
+| Application | Target Users | Core Capabilities |
+|---|---|---|
+| **Student Portal** (`frontend/portal`) | Learners & job seekers | Public home & live platform metrics, student registration/auth & onboarding, subject learning routes with cross-route episode progress tracking, question bank & sequential/random practice (instant objective grading + OpenAI-compatible LLM short-answer grading), tiered mistake notebook (3-consecutive-correct mastery), and end-to-end AI mock interviews (voice/text session, 1–2 adaptive follow-ups, unified post-interview scoring, 6-dimension report, PDF download, and history). |
+| **Admin Console** (`frontend/admin`) | Content curators & operators | Operations dashboard (KPI cards, 7/30/90-day user growth, subject distribution, real-time student & admin activity feeds), subject & stage management with recycle-bin recovery, Bilibili course library (Excel preview & import), learning route builder, question bank review workflow & deduplicated Excel import, interview bank PDF parsing & keyword search, student management (CSV export & one-time temporary passwords), 9-group RBAC users/roles, audit logs, and platform settings. |
+
+## System Architecture
+
+```mermaid
+flowchart TB
+    subgraph Clients["Frontend Apps (npm workspaces)"]
+        Portal["Student Portal - Vue 3 + TypeScript (:5173)"]
+        Admin["Admin Console - Vue 3 + TypeScript (:5174)"]
+        Shared["@yunshu/shared - Shared Types & Utilities"]
+        Portal --> Shared
+        Admin --> Shared
+    end
+
+    subgraph API["FastAPI Modular Monolith (backend :8000)"]
+        PortalMod["Portal, Learning & Practice Modules"]
+        InterviewMod["AI Interview Agent & PyMuPDF Report Engine"]
+        AdminMod["Content, Dashboard, Students & System Modules"]
+        Security["Argon2id Auth, Dual Session Cookies, CSRF & Rate Limiter"]
+    end
+
+    subgraph Infra["Infrastructure & External Services"]
+        MySQL[("MySQL 8.4 - 34 Tables / Alembic 0001-0010")]
+        Redis[("Redis 7.4 - Optional Cache")]
+        MinIO[("MinIO - Private Bucket yszx-files")]
+        LLM["OpenAI-Compatible LLM API (DeepSeek / Qwen / OpenAI / Ollama)"]
+    end
+
+    Portal -->|"/api proxy"| PortalMod
+    Portal -->|"/api proxy"| InterviewMod
+    Admin -->|"/api proxy"| AdminMod
+    PortalMod --> Security
+    InterviewMod --> Security
+    AdminMod --> Security
+
+    PortalMod --> MySQL
+    PortalMod --> Redis
+    PortalMod --> LLM
+    InterviewMod --> MySQL
+    InterviewMod --> LLM
+    AdminMod --> MySQL
+    AdminMod --> MinIO
+    Security --> MySQL
 ```
 
-`make configure` 从 `docker/local/.env` 读取本机连接配置，生成权限为 600 的 `backend/.env`，已有文件不会覆盖。不会打印密码、创建桶或修改桶访问策略。若 MySQL 已有数据，首次迁移会停止，不会覆盖现存表。MySQL 的 DDL 不能保证整批回滚，迁移中断后须检查已有表并制定恢复方案，禁止直接删除数据重试。
+In local development, both Vite dev servers proxy `/api` to FastAPI on `127.0.0.1:8000`. In production (`docker/prod/compose.yaml`), a single Nginx container serves the built Student Portal (`/`), Admin Console (`/admin/`), and reverse-proxies `/api/` to the backend container.
 
-`make init-admin` 在终端交互创建首个管理员，用户名默认 `admin`，密码由你设置（8–128 个字符，输入不回显）。没有默认密码；已有有效管理员时不会覆盖。请勿在聊天、命令行参数或版本库中填写密码。
+## Tech Stack
 
-分别在三个终端执行：
+| Layer | Technology | Role / Design Choice |
+|---|---|---|
+| **Backend** | Python 3.13 (`>=3.12,<3.14`), FastAPI, Uvicorn, Pydantic Settings | Typed modular monolith managed with `uv` (`uv.lock`) for reproducible builds. |
+| **Database & Migrations** | MySQL 8.4, SQLAlchemy 2.0 Core, Alembic | 34 relational tables across 10 explicit migrations (`0001`–`0010`), using logical relations without physical FK locks and zero startup auto-DDL. |
+| **Cache & Object Storage** | Redis 7.4, MinIO | Ephemeral cache layer (`Redis`) paired with S3-compatible private bucket storage (`yszx-files`) for logos, avatars, and uploaded assets. |
+| **AI & Document Engine** | OpenAI-compatible HTTP client, PyMuPDF (`pymupdf`), Web Speech API | Provider-agnostic LLM integration (DeepSeek, Qwen, Zhipu, OpenAI, or local Ollama), PDF interview question parsing, in-memory A4 PDF report generation, and browser STT/TTS. |
+| **Frontend** | Vue 3.5 (`<script setup>`), TypeScript 5.9, Vite 7, Pinia, Vue Router, Element Plus | npm monorepo cleanly separating `@yunshu/portal`, `@yunshu/admin`, and `@yunshu/shared`. |
+| **Auth & Security** | Argon2id (`argon2-cffi`), SHA-256 session digests, MySQL rate limits | Separate `HttpOnly` / `SameSite=Strict` cookies for students and admins, Origin + `X-Requested-With` CSRF checks, and atomic MySQL IP rate limiting. |
+| **Quality & DevOps** | Ruff, pytest, httpx, `vue-tsc`, Makefile, Docker Compose | Single-command lint, format, unit test, typecheck, and dual production build via `make check`. |
 
-```bash
-make api
+## Project Structure
+
+```text
+AI-Interview/
+├── backend/
+│   ├── app/
+│   │   ├── common/                 # Shared schemas, error types, responses, Excel helpers
+│   │   ├── entry/                  # FastAPI app factory (main.py), settings, setup CLI
+│   │   ├── infrastructure/         # DB/Redis/MinIO connections & 34-table SQLAlchemy metadata
+│   │   └── modules/                # Feature modules:
+│   │       ├── admin_auth/         # Admin Argon2id login, session cookies & IP rate limiting
+│   │       ├── courses/            # Bilibili course library & Excel preview import
+│   │       ├── dashboard/          # Operations KPIs, growth charts & activity feeds
+│   │       ├── interviews/         # Admin interview question bank & PDF parsing
+│   │       ├── portal/             # Student auth, home, learning routes, practice, LLM grading & AI interviews
+│   │       ├── questions/          # Objective & short-answer question bank moderation
+│   │       ├── routes/             # Learning route curation & ordering
+│   │       ├── students/           # Student lifecycle, stats, CSV export & temp passwords
+│   │       ├── subjects/           # Subjects, stages & soft-delete recycle bin
+│   │       └── system/             # RBAC users/roles, audit logs & platform settings
+│   ├── migrations/versions/        # Alembic migrations 0001_initial through 0010_interview_dynamic_followups
+│   ├── tests/                      # 21 unit & isolated MySQL integration test modules
+│   ├── .env.example                # Backend environment template
+│   └── pyproject.toml              # Python dependencies & Ruff/pytest configuration
+├── frontend/
+│   ├── portal/                     # Student Portal SPA (Vue 3 + TypeScript, port 5173)
+│   ├── admin/                      # Admin Console SPA (Vue 3 + TypeScript, port 5174)
+│   └── shared/                     # Shared frontend package (@yunshu/shared)
+├── docker/
+│   ├── local/                      # Local MySQL 8.4, Redis 7.4 & MinIO Compose stack
+│   └── prod/                       # Production Nginx + FastAPI + MySQL + Redis + MinIO Compose stack
+├── scripts/                        # Schema exporter, content/route importers & SQL snapshots
+├── docs/                           # Requirements, architecture design, module dev notes & Docker deployment guide
+├── prototype/                      # Static HTML UI prototypes (portal & admin)
+├── Makefile                        # Unified install, configure, migrate, dev server & check targets
+└── package.json                    # Root npm workspaces configuration
 ```
 
-```bash
-make portal
-```
+## Getting Started
+
+### Prerequisites
+
+- **Docker Desktop** (for local MySQL 8.4, Redis 7.4, and MinIO)
+- **Python 3.12–3.13** and **[uv](https://docs.astral.sh/uv/)**
+- **Node.js `>= 22.12`** and **npm**
+- **GNU Make**
+
+### 1. Clone and Start Local Infrastructure
 
 ```bash
-make admin
+git clone https://github.com/FishInSydney-ops/AI-Interview.git
+cd AI-Interview
+
+cd docker/local
+cp .env.example .env
+# Edit docker/local/.env to set MYSQL_ROOT_PASSWORD, MYSQL_PASSWORD, and MINIO_ROOT_PASSWORD
+docker compose up -d --build
 ```
 
-| 入口 | 地址 |
+Once MinIO is running, open the MinIO Console at `http://127.0.0.1:9001` (using `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` from `docker/local/.env`) and create a private bucket named **`yszx-files`**. The backend verifies bucket existence on readiness checks and never auto-creates buckets or alters bucket policies.
+
+### 2. Install Dependencies, Configure, and Migrate
+
+Return to the repository root and run:
+
+```bash
+make install      # Installs locked Python (uv.lock) and npm workspace (package-lock.json) dependencies
+make configure    # Generates chmod 600 backend/.env from docker/local/.env (never overwrites existing .env)
+make migrate      # Applies Alembic migrations 0001–0010 to MySQL
+make init-admin   # Interactively creates the initial super admin (no hardcoded default password)
+```
+
+### 3. Configure an LLM Provider (Optional)
+
+Core learning routes, objective practice, and admin management work without an LLM key. To enable **short-answer AI grading** and **AI mock interviews**, add your OpenAI-compatible provider settings to `backend/.env` (see [backend/.env.example](backend/.env.example)):
+
+```dotenv
+LLM_BASE_URL=https://api.deepseek.com/v1
+LLM_API_KEY=your_api_key_here
+LLM_MODEL=deepseek-chat
+LLM_TIMEOUT_SECONDS=30
+```
+
+> Compatible with DeepSeek, Qwen, Zhipu, OpenAI, or local Ollama (leave `LLM_API_KEY` blank for local Ollama). Never commit `backend/.env`.
+
+### 4. Start the Dev Servers
+
+Open three terminals at the repository root:
+
+```bash
+make api      # FastAPI backend on http://127.0.0.1:8000
+make portal   # Student Portal on http://127.0.0.1:5173/
+make admin    # Admin Console on http://127.0.0.1:5174/admin/
+```
+
+| Service | Local URL |
 |---|---|
-| 学员端 | http://127.0.0.1:5173/ |
-| 管理端 | http://127.0.0.1:5174/admin/ |
-| API 文档 | http://127.0.0.1:8000/api/docs |
-| 存活检查 | http://127.0.0.1:8000/api/v1/health |
-| 依赖就绪检查 | http://127.0.0.1:8000/api/v1/ready |
+| Student Portal | http://127.0.0.1:5173/ |
+| Admin Console | http://127.0.0.1:5174/admin/ |
+| OpenAPI Docs (dev only) | http://127.0.0.1:8000/api/docs |
+| Liveness Check | http://127.0.0.1:8000/api/v1/health |
+| Readiness Check (MySQL/Redis/MinIO) | http://127.0.0.1:8000/api/v1/ready |
 
-两个前端独立运行，均将 `/api` 代理到本机 8000 端口。未登录打开学员端时先显示登录页，可选择进入[学员端首页](docs/development/学员端首页.md)（`/home`）浏览公开统计与阶段，题库、刷题、AI 面试等页面暂时占位。[学员账号](docs/development/学员账号.md)支持在 `/register` 注册，转到 `/login` 登录。登录成功后首次进入首页会自动弹出一次新手引导。登录后从右上角头像进入 `/profile` 编辑个人信息、修改密码或从菜单退出。需要已有迁移 `0007`。管理端登录入口为 `/admin/login`，未登录访问业务页会跳转登录，登录后可访问侧栏、顶栏及已实现的管理模块，其他入口保留待开发页面。管理员下拉提供确认退出，退出会撤销 MySQL 会话。AI 面试入口显示即将上线。前后端服务在各自终端按 Ctrl+C 停止；Docker 服务使用 `docker compose` 管理。
+For containerized production deployment (Nginx + FastAPI + MySQL + Redis + MinIO), see `docker/prod/compose.yaml` and the [Docker Deployment Guide](docs/deployment/Docker部署方案.md).
 
-## 验证与数据库
+## How It Works & Engineering Highlights
+
+- **Bank-Grounded Adaptive AI Interviews**: Every interview starts with a fixed self-introduction warm-up. Rather than letting an LLM hallucinate questions, the backend pre-ranks up to 40 unseen published questions from `interview_question` by target difficulty and context keywords, asks the LLM to pick the best `question_id` (falling back deterministically if the model returns an invalid ID), conducts 1–2 adaptive follow-ups per question, then runs unified post-interview batch scoring (up to 5 questions per batch), generates a 6-dimension evaluation report, and exports a clean A4 PDF in memory via PyMuPDF.
+- **Transaction-Safe Two-Phase LLM Calls**: All external LLM calls run outside MySQL transaction locks. If a final scoring call times out, all answers remain persisted in an `in_progress` session so the learner can safely retry report generation without losing work.
+- **Versioned Practice & Mistake Mastery Engine**: Practice rounds issue server-tracked question lists with content fingerprints. Republishing a question after a substantive stem/option/answer edit resets learner mastery streaks while preserving historical attempts, whereas minor explanation edits do not. Mistakes are automatically categorized by error count and marked mastered after 3 consecutive correct answers.
+- **Hardened Dual-Session Auth & RBAC**: Passwords use Argon2id; MySQL stores only SHA-256 digests of random session tokens. Student (`yszx_student_session`) and admin (`yszx_admin_session`) cookies are strictly scoped (`HttpOnly`, `SameSite=Strict`), admin mutating requests require exact Origin allowlisting plus `X-Requested-With: XMLHttpRequest`, and admin login enforces an atomic MySQL fixed-window rate limit (10 attempts per IP per 5-minute UTC window).
+- **Controlled Schema Evolution**: All 34 tables live in `backend/app/infrastructure/models.py` with logical foreign keys and soft-delete semantics; Alembic owns every schema transition (`0001`–`0010`), and `APP_ENV=production` automatically disables Swagger/OpenAPI endpoints.
+
+## Verification & Testing
+
+Run static checks, unit tests, TypeScript checks, and production builds for both frontends:
 
 ```bash
 make check
 ```
 
-后端基础测试使用隔离替身验证健康检查及认证契约，不访问真实业务数据；真实数据库测试另需独立的 `yunshu_test_*` 数据库及 `MYSQL_TEST_DATABASE` 环境变量，涵盖约束、认证和并发频控。`make check` 还执行 Ruff、双前端 TypeScript 检查及生产构建。
+To run the MySQL integration test suite against an isolated test database (never point this at your development database):
 
-- 初始迁移：`backend/migrations/versions/0001_initial.py` 及冻结的 SQL 快照。
-- 当前结构导出：`scripts/sql/schema.sql`；历史 SQLite 草案：`scripts/sql/schema.sqlite.sql`。
-- SQLAlchemy metadata：`backend/app/infrastructure/models.py`，31 张业务表，禁止物理外键。
-- 以 Alembic 版本管理结构，服务启动不会自动建表。初始迁移不自动删除业务表；后续变更须新增迁移并制定回滚计划。
-- `backend/.venv/bin/python scripts/export_schema.py` 仅导出当前 metadata，不连接数据库、不改写历史迁移。
-- 会话、锁定、频控仍由 MySQL 持久保存；Redis 用于可丢失的缓存。当前只连接三项服务并检查桶是否存在，未开放上传。
+```bash
+cd backend
+MYSQL_TEST_DATABASE=yunshu_test_local uv run pytest -q
+```
 
-详见 [基础工程说明](docs/development/基础工程搭建.md)。`.env`、依赖目录、构建目录和本地运行数据不提交版本管理；原型位于 `prototype/`，保留作后续业务页面参考。
+To regenerate the current schema snapshot (`scripts/sql/schema.sql`) directly from SQLAlchemy metadata without touching a live database:
 
-## 管理端认证
+```bash
+backend/.venv/bin/python scripts/export_schema.py
+```
 
-采用 Argon2id 密码哈希和随机会话凭据；MySQL 仅保存凭据 SHA-256 摘要，会话固定 7 天。Cookie 为 `yszx_admin_session`，HttpOnly、SameSite=Strict，Path=/api/v1/admin，本机 HTTP 开发模式 Secure=false。每次导航向后端验证身份；浏览器不将密码或凭据写入 localStorage。
+## Documentation
 
-管理端写请求必须携带允许的 Origin 与 `X-Requested-With: XMLHttpRequest`，前端请求封装自动设置。仅允许本机 5174 管理端和 8000 文档来源，无通配 CORS；本机代理保留 Origin，`make api` 禁止信任转发 IP 头。后台登录按后端看到的来源 IP 在固定 UTC 5 分钟窗口最多放行 10 次，MySQL 原子累计，超限返回 429 和 Retry-After。HTTP 本机方案不适用于公网；部署 HTTPS 时设置 `ADMIN_COOKIE_SECURE=true` 并调整明确的来源清单。详见 [认证实现记录](docs/development/管理端认证与页面优化.md)。
+Detailed design specifications, module engineering notes, and deployment runbooks live under `docs/` (currently written in Chinese):
 
-系统管理模块已接入真实数据库，新增迁移0002；已有管理员保留原账号密码。详见 [系统管理模块](docs/development/系统管理模块.md)。数据库迁移前备份存于 `backend/.backups/`，不纳入版本管理。
+- [Foundation & Architecture Setup](docs/development/基础工程搭建.md)
+- [Student AI Mock Interview](docs/development/学员端AI面试.md)
+- [Student Question Bank & Practice](docs/development/学员端题库与刷题.md)
+- [Student Learning Routes](docs/development/学员端学习路线.md)
+- [Admin Operations Dashboard](docs/development/数据看板.md)
+- [Admin Auth & RBAC System Module](docs/development/系统管理模块.md)
+- [Docker Production Deployment Guide](docs/deployment/Docker部署方案.md)
+- [Chinese README Archive](README.zh-CN.md)
 
-学科与阶段管理已实现，入口 `/admin/subjects`，需应用迁移0003（本机已完成备份和迁移）。支持主题色、阶段图标、排序、启停、删除预览及回收站恢复。详见 [学科与阶段管理](docs/development/学科与阶段管理.md)。
+---
 
-课程及客观题资料已于2026-11-17导入，导入时全部课程未上架、题目为草稿；原始资料和延期项未修改，见 [资料导入记录](docs/development/资料导入记录.md)。请勿为刷新页面重复导入。
-
-B站课程库已接入真实数据，入口 `/admin/courses`。支持增改、上下架、删除恢复及 Excel 预览确认导入；导入文件名为 `B站-课程数据文件.xlsx`，所属学科按完整名称匹配。具体列名、权限与限制见 [B站课程库管理](docs/development/B站课程库管理.md)。本轮无需新增数据库迁移。
-
-[学员端学习路线](docs/development/学员端学习路线.md)入口为 `/routes`。游客可选择学科、查看路线与已上架课程并在新标签页打开课程。登录后点击「学习进度」可标记或撤销分集完成状态，同一课程的进度跨路线共享。
-
-学习路线入口为管理端「内容管理 → 学习路线」（`/admin/routes`）。「预览」显示路线资料、已编排课程及总时长；「学员预览」只显示已上架且可用的课程。适用人群与学历要求需应用迁移 `0004`，详见 [学习路线管理](docs/development/学习路线管理.md)。
-
-题库管理入口为 `/admin/questions`，支持单选、多选、判断和简答题的维护与 Excel 预览去重导入，审核上架后供[学员端题库与刷题](docs/development/学员端题库与刷题.md)使用；需应用迁移 `0008`，详见 [题库管理](docs/development/题库管理.md)。
-
-面试题库入口为 `/admin/question-bank`。支持按学科录入、PDF 预览校正与分批导入、主题和难度维护、上下架与关键词检索。升级前备份数据库，执行 `uv sync --project backend --locked` 并迁移至 `0006`，详见 [面试题库管理](docs/development/面试题库管理.md)。
-
-[学员管理](docs/development/学员管理.md)入口为 `/admin/students`，提供账号查询、学习统计、单个及批量启禁用和逻辑删除、按筛选条件导出 CSV、生成临时密码。需要迁移 `0007`。旧库缺少字段时页面会提示升级，系统不会自动修改数据库。
+*Last reviewed: 2026-12-28*
